@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/gameplay/crafting/crafting_recipe.gd" id="1"]
+[ext_resource type="Script" path="res://src/gameplay/crafting/recipe_ingredient.gd" id="2"]
+[ext_resource type="Resource" path="res://src/data/items/signal_fuse.tres" id="3"]
+
+[sub_resource type="Resource" id="scrap"]
+script = ExtResource("2")
+item_id = &"scrap_metal"
+quantity = 3
+
+[sub_resource type="Resource" id="copper"]
+script = ExtResource("2")
+item_id = &"copper_wire"
+quantity = 2
+
+[resource]
+script = ExtResource("1")
+recipe_id = &"signal_fuse"
+display_name = "Signal Fuse"
+description = "A salvaged fuse that can restart the old signal console."
+ingredients = [SubResource("scrap"), SubResource("copper")]
+output_item = ExtResource("3")
+output_quantity = 1

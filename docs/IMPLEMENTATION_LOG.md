@@ -145,3 +145,81 @@ entry here (newest last) and update the matching feature doc.
 
 - The commit author is the repository owner's GitHub identity. No AI identity
   or co-author trailer is added.
+
+## 2026-12-09 — Phase 3: resource collection and crafting
+
+### Added
+
+- `src/world/resources/resource_definition.gd` — `ResourceDefinition` resource
+  (`resource_id`, `display_name`, `item`, `yield_per_collection`,
+  `max_quantity`, `collection_duration`, `required_tool`, `respawn_time`).
+- `src/world/resources/resource_node.gd` / `.tscn` — `ResourceNode`
+  interactable. Collects into the interactor's inventory, keeps remainders,
+  enforces a cooldown, hides on depletion and optionally respawns.
+- `src/data/resources/scrap_deposit.tres`, `copper_deposit.tres` — scrap
+  (yield 2, max 6) and copper (yield 2, max 4) deposits, 0.15s cooldown.
+- `src/gameplay/crafting/recipe_ingredient.gd` — `RecipeIngredient`.
+- `src/gameplay/crafting/crafting_recipe.gd` — `CraftingRecipe` with
+  ingredients, output, optional station and unlock flag.
+- `src/gameplay/crafting/recipe_database.gd` — `RecipeDatabase` lookup.
+- `src/gameplay/crafting/crafting_system.gd` — `CraftingSystem` with
+  `can_craft()`, `get_validation_reason()`, `craft()`,
+  `craft_recipe_by_id()` and completion/failure signals.
+- `src/data/recipes/signal_fuse.tres`, `filter_canister.tres`,
+  `src/data/recipe_database.tres` — two station-free recipes.
+- `src/ui/crafting/crafting_ui.gd` / `.tscn` — `CraftingUI`, a live recipe
+  list with `1`-`9` hotkeys and a `C` toggle.
+- `tools/resource_test.gd` / `.tscn` — collection, cooldown and depletion
+  integration test.
+- `tools/crafting_test.gd` / `.tscn` — standalone model tests plus world/UI
+  crafting test.
+- `docs/RESOURCES.md`, `docs/CRAFTING.md` — feature documentation.
+
+### Changed
+
+- `src/gameplay/inventory/inventory_component.gd` — added
+  `can_fit_after_removal()`, which simulates ingredient consumption and output
+  capacity without mutating slots. Crafting uses it for atomic validation.
+- `src/player/player.tscn` — added the `CraftingSystem` child in the
+  `player_crafting` group, wired to `../InventoryComponent` and the recipe
+  database.
+- `src/player/player.gd` — added the `crafting` onready reference.
+- `project.godot` — added the `crafting` action on `C`; removed `C` from the
+  `crouch` action, so crouch is `Ctrl` only.
+- `src/levels/test_world.tscn` — scrap/copper deposits at `z = -7` and a
+  `CraftingUI`.
+- `src/levels/game_world.tscn` — scrap/copper deposits at `(±3, 0, -6)` and a
+  `CraftingUI`.
+- `tools/smoke_test.gd` — checks the crafting system, recipe database and
+  `crafting` action.
+- `docs/README.md`, `docs/INVENTORY.md`, `docs/MOVEMENT.md`,
+  `docs/INTERACTION.md` — new systems, controls and test commands.
+
+### Verification
+
+- `godot --headless --path . --import` — registered the new global classes.
+- `godot --headless --path . --quit-after 120` — no script errors.
+- `core_test.tscn` — PASSED.
+- `inventory_test.tscn` — PASSED.
+- `pickup_test.tscn` — PASSED.
+- `smoke_test.tscn` — PASSED.
+- `movement_test.tscn` — PASSED.
+- `interaction_test.tscn` — PASSED.
+- `resource_test.tscn` — PASSED (focus, prompt, yields, cooldown, depletion,
+  signals, refused interaction).
+- `crafting_test.tscn` — PASSED (empty/insufficient/no-space atomicity,
+  success, UI binding, live rows, UI craft, toggle).
+
+### Notes
+
+- Crafting is atomic: all ingredients and the output capacity are validated
+  before any slot changes. Output capacity is checked **after** ingredients are
+  removed, so a full inventory can still craft when the consumed stacks free
+  space.
+- `collection_duration` is an instant-yield cooldown for now; a hold-to-collect
+  pass can reuse it. `respawn_time` is implemented but current deposits use
+  `0`. `required_tool`, `required_station`, `unlocked` and `persistent_id` are
+  wired as forward-compatible stubs.
+- The crafting panel is keyboard-first because the mouse is captured during
+  play. It ignores mouse input and does not pause the game.
+

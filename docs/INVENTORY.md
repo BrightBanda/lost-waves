@@ -58,6 +58,7 @@ group.
 |---|---|
 | `add_item(definition, quantity) -> int` | Adds as much as fits; returns the amount accepted |
 | `can_add_item(definition, quantity) -> bool` | Predicts capacity without changing anything |
+| `can_fit_after_removal(definition, quantity, removals) -> bool` | Predicts capacity after consuming `{id, quantity}` entries, without changing anything |
 | `remove_item(item_id, quantity) -> bool` | Removes exactly that amount, or changes nothing |
 | `has_item(item_id, quantity := 1) -> bool` | Quantity query |
 | `get_item_count(item_id) -> int` | Total across slots |
@@ -150,6 +151,9 @@ Both `game_world.tscn` and `test_world.tscn` include pickups and an
 - `game_world.tscn` — scrap (5), copper (3) and a filter (1) near the player.
 - `test_world.tscn` — scrap (3) at `x = 3` and copper (2) at `x = -3`, clear of
   the interaction test's forward ray.
+
+Both worlds also contain harvestable deposits and a `CraftingUI`; see
+`docs/RESOURCES.md` and `docs/CRAFTING.md`.
 
 ## Tests
 

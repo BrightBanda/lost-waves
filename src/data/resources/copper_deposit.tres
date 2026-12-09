@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ResourceDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/world/resources/resource_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://src/data/items/copper_wire.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+resource_id = &"copper_deposit"
+display_name = "Copper Deposit"
+item = ExtResource("2")
+yield_per_collection = 2
+max_quantity = 4
+collection_duration = 0.15

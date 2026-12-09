@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="PackedScene" path="res://src/player/player.tscn" id="1"]
 [ext_resource type="Script" path="res://src/gameplay/interaction/simple_interactable.gd" id="2"]
@@ -6,6 +6,10 @@
 [ext_resource type="PackedScene" path="res://src/ui/inventory/inventory_ui.tscn" id="4"]
 [ext_resource type="Resource" path="res://src/data/items/scrap_metal.tres" id="5"]
 [ext_resource type="Resource" path="res://src/data/items/copper_wire.tres" id="6"]
+[ext_resource type="PackedScene" path="res://src/world/resources/resource_node.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://src/ui/crafting/crafting_ui.tscn" id="8"]
+[ext_resource type="Resource" path="res://src/data/resources/scrap_deposit.tres" id="9"]
+[ext_resource type="Resource" path="res://src/data/resources/copper_deposit.tres" id="10"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -71,7 +75,17 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, 0)
 item = ExtResource("6")
 quantity = 2
 
+[node name="ScrapDeposit" parent="." instance=ExtResource("7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -7)
+definition = ExtResource("9")
+
+[node name="CopperDeposit" parent="." instance=ExtResource("7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -7)
+definition = ExtResource("10")
+
 [node name="Player" parent="." instance=ExtResource("1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 
 [node name="InventoryUI" parent="." instance=ExtResource("4")]
+
+[node name="CraftingUI" parent="." instance=ExtResource("8")]

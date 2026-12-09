@@ -86,6 +86,57 @@ func can_add_item(definition: ItemDefinition, quantity: int) -> bool:
 	return free >= quantity
 
 
+## True when `definition` fits after removing each `{id, quantity}` entry in
+## `removals`. Simulates the slots without changing the inventory, so crafting
+## can check ingredient use and output space atomically.
+func can_fit_after_removal(
+	definition: ItemDefinition,
+	quantity: int,
+	removals: Array
+) -> bool:
+	_ensure_slots()
+	if definition == null or not definition.is_valid() or quantity <= 0:
+		return false
+
+	var simulated: Array = []
+	for slot in _slots:
+		var stack := slot as ItemStack
+		if stack == null:
+			simulated.append(null)
+		else:
+			simulated.append(ItemStack.new(stack.definition, stack.quantity))
+
+	for removal in removals:
+		if typeof(removal) != TYPE_DICTIONARY:
+			return false
+		var item_id := StringName(str(removal.get("id", "")))
+		var remaining := int(removal.get("quantity", 0))
+		if item_id == &"" or remaining <= 0:
+			return false
+		for i in simulated.size():
+			if remaining <= 0:
+				break
+			var stack := simulated[i] as ItemStack
+			if stack == null or stack.definition == null or stack.definition.id != item_id:
+				continue
+			var taken: int = mini(stack.quantity, remaining)
+			stack.quantity -= taken
+			remaining -= taken
+			if stack.quantity <= 0:
+				simulated[i] = null
+		if remaining > 0:
+			return false
+
+	var free := 0
+	for slot in simulated:
+		var stack := slot as ItemStack
+		if stack == null:
+			free += definition.max_stack
+		elif stack.definition != null and stack.definition.id == definition.id:
+			free += maxi(0, definition.max_stack - stack.quantity)
+	return free >= quantity
+
+
 ## Removes exactly `quantity` items or changes nothing. Returns true on success.
 func remove_item(item_id: StringName, quantity: int) -> bool:
 	_ensure_slots()

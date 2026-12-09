@@ -1,0 +1,48 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/ui/crafting/crafting_ui.gd" id="1"]
+
+[node name="CraftingUI" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1")
+
+[node name="Panel" type="PanelContainer" parent="."]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -372.0
+offset_top = 24.0
+offset_right = -24.0
+offset_bottom = 388.0
+grow_horizontal = 0
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="Panel"]
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+mouse_filter = 2
+
+[node name="VBox" type="VBoxContainer" parent="Panel/Margin"]
+theme_override_constants/separation = 6
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Panel/Margin/VBox"]
+text = "CRAFTING"
+
+[node name="Hint" type="Label" parent="Panel/Margin/VBox"]
+text = "1-9 craft   C toggle"
+
+[node name="List" type="VBoxContainer" parent="Panel/Margin/VBox"]
+theme_override_constants/separation = 8
+mouse_filter = 2
+
+[node name="Status" type="Label" parent="Panel/Margin/VBox"]
+autowrap_mode = 3
+text = ""

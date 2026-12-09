@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://src/player/player.gd" id="1"]
 [ext_resource type="Script" path="res://src/core/state_machine/state_machine.gd" id="2"]
@@ -11,6 +11,8 @@
 [ext_resource type="Script" path="res://src/player/interaction_component.gd" id="9"]
 [ext_resource type="Script" path="res://src/gameplay/inventory/inventory_component.gd" id="10"]
 [ext_resource type="Resource" path="res://src/data/item_database.tres" id="11"]
+[ext_resource type="Script" path="res://src/gameplay/crafting/crafting_system.gd" id="12"]
+[ext_resource type="Resource" path="res://src/data/recipe_database.tres" id="13"]
 
 [sub_resource type="CapsuleShape3D" id="capsule"]
 radius = 0.35
@@ -50,6 +52,11 @@ ray = NodePath("../Head/InteractionRay")
 script = ExtResource("10")
 slot_count = 12
 item_database = ExtResource("11")
+
+[node name="CraftingSystem" type="Node" parent="." groups=["player_crafting"] node_paths=PackedStringArray("inventory")]
+script = ExtResource("12")
+inventory = NodePath("../InventoryComponent")
+recipe_database = ExtResource("13")
 
 [node name="StateMachine" type="Node" parent="." node_paths=PackedStringArray("initial_state")]
 script = ExtResource("2")

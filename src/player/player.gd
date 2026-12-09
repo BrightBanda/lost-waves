@@ -11,6 +11,7 @@ extends CharacterBody3D
 @onready var ceiling_ray: RayCast3D = $CeilingRay
 @onready var interaction: InteractionComponent = $InteractionComponent
 @onready var inventory: InventoryComponent = $InventoryComponent
+@onready var crafting: CraftingSystem = $CraftingSystem
 
 ## True while the crouch action is held and there is room to stand back up.
 var is_crouched: bool = false

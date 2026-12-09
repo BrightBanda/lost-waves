@@ -45,6 +45,12 @@ func _process(delta: float) -> void:
 			_check(player.inventory.slot_count > 0, "inventory has slots", failures)
 			_check(player.inventory.item_database != null, "inventory has an item database", failures)
 		_check(InputMap.has_action("inventory"), "inventory action exists", failures)
+		_check(player.crafting != null, "crafting system exists", failures)
+		if player.crafting:
+			_check(player.crafting.inventory == player.inventory, "crafting uses the player inventory", failures)
+			_check(player.crafting.recipe_database != null, "crafting has a recipe database", failures)
+			_check(not player.crafting.get_recipes().is_empty(), "crafting has recipes", failures)
+		_check(InputMap.has_action("crafting"), "crafting action exists", failures)
 		var capsule := player.collision.shape as CapsuleShape3D
 		_check(capsule != null, "collision capsule exists", failures)
 		if capsule:

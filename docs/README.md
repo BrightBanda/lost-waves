@@ -14,6 +14,8 @@ root describe the target design:
 | `CORE.md` | `EventBus` / `GameManager` autoloads, session state and pause |
 | `INTERACTION.md` | `Interactable` contract, `InteractionComponent`, test object |
 | `INVENTORY.md` | Items, fixed-slot inventory, pickups and the inventory UI |
+| `RESOURCES.md` | Resource definitions, harvestable deposits, cooldown/depletion |
+| `CRAFTING.md` | Recipes, atomic crafting, keyboard crafting UI |
 | `IMPLEMENTATION_LOG.md` | What changed, when, and how it was verified |
 
 ## Implementation root
@@ -28,9 +30,9 @@ All code lives under `src/`, which is the implementation of the logical
 | `gameplay/player/` | `src/player/` (existing convention) |
 | `gameplay/inventory/`, `crafting/`, `puzzles/`, `equipment/` | `src/gameplay/...` |
 | `gameplay/interaction/` (part of the player per the doc) | `src/gameplay/interaction/` + `src/player/interaction_component.gd` |
-| `world/` | `src/world/` when those systems are built |
-| `ui/` | `src/ui/` when those screens are built |
-| `data/` | `src/data/` when content is authored |
+| `world/` | `src/world/` (resource nodes) |
+| `ui/` | `src/ui/` (inventory and crafting panels) |
+| `data/` | `src/data/` (items, resources, recipes, databases) |
 | `scenes/` | `src/levels/` (main/test worlds) |
 
 ## Tests
@@ -43,6 +45,8 @@ godot --headless --path . res://tools/movement_test.tscn
 godot --headless --path . res://tools/interaction_test.tscn
 godot --headless --path . res://tools/inventory_test.tscn
 godot --headless --path . res://tools/pickup_test.tscn
+godot --headless --path . res://tools/resource_test.tscn
+godot --headless --path . res://tools/crafting_test.tscn
 ```
 
 Each prints `... PASSED` and exits non-zero on failure.

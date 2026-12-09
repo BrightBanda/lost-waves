@@ -94,7 +94,9 @@ collider resolves to `null`, so the player never focuses itself.
 - `src/levels/test_world.tscn` — floor plus `TestInteractable`
   (`SimpleInteractable`, prompt `"Inspect"`) at `z = -2.5`, with the player
   facing it. It also holds scrap/copper `ItemPickup`s at `x = ±3` (clear of
-  the forward ray) and an `InventoryUI`; see `docs/INVENTORY.md`.
+  the forward ray), `ResourceNode` deposits at `z = -7`, an `InventoryUI` and
+  a `CraftingUI`; see `docs/INVENTORY.md`, `docs/RESOURCES.md` and
+  `docs/CRAFTING.md`.
 
 `ItemPickup` is another `Interactable` implementation: it validates against
 the interactor's inventory and gives the component no special knowledge of

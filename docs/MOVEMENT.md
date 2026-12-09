@@ -7,7 +7,8 @@
 | Move | `W`, `A`, `S`, `D` |
 | Sprint | hold `Shift` while moving forward |
 | Jump | `Space` |
-| Crouch | hold `Ctrl` or `C` |
+| Crouch | hold `Ctrl` |
+| Toggle crafting panel | `C` (see `docs/CRAFTING.md`) |
 | Pause / release the mouse | `Esc` (the `pause` action, handled by `GameManager`) |
 | Capture the mouse | click inside the game window (while not paused) |
 
