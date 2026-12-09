@@ -1,0 +1,110 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="PackedScene" path="res://src/player/player.tscn" id="1"]
+[ext_resource type="Script" path="res://src/gameplay/interaction/simple_interactable.gd" id="2"]
+[ext_resource type="PackedScene" path="res://src/gameplay/inventory/item_pickup.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://src/ui/inventory/inventory_ui.tscn" id="4"]
+[ext_resource type="Resource" path="res://src/data/items/scrap_metal.tres" id="5"]
+[ext_resource type="Resource" path="res://src/data/items/copper_wire.tres" id="6"]
+[ext_resource type="Resource" path="res://src/data/items/filter_canister.tres" id="7"]
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.45, 0.58, 0.72, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.7, 0.75, 0.85, 1)
+ambient_light_energy = 0.7
+tonemap_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="floor_mat"]
+albedo_color = Color(0.26, 0.28, 0.32, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="wall_mat"]
+albedo_color = Color(0.55, 0.57, 0.6, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="block_mat"]
+albedo_color = Color(0.62, 0.44, 0.3, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="console_mat"]
+albedo_color = Color(0.34, 0.3, 0.22, 1)
+metallic = 0.4
+roughness = 0.55
+
+[sub_resource type="BoxShape3D" id="console_shape"]
+size = Vector3(1.2, 2, 0.8)
+
+[sub_resource type="BoxMesh" id="console_mesh"]
+material = SubResource("console_mat")
+size = Vector3(1.2, 2, 0.8)
+
+[node name="GameWorld" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.866, -0.433, 0.25, 0, 0.5, 0.866, -0.5, 0.75, -0.433, 0, 10, 0)
+shadow_enabled = true
+
+[node name="Geometry" type="Node3D" parent="."]
+
+[node name="Ground" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)
+use_collision = true
+size = Vector3(30, 0.5, 30)
+material = SubResource("floor_mat")
+
+[node name="WallNorth" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -15.25)
+use_collision = true
+size = Vector3(30, 3, 0.5)
+material = SubResource("wall_mat")
+
+[node name="CrateA" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0.75, -4)
+use_collision = true
+size = Vector3(1.5, 1.5, 1.5)
+material = SubResource("block_mat")
+
+[node name="CrateB" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0.5, -6)
+use_collision = true
+size = Vector3(1, 1, 1)
+material = SubResource("block_mat")
+
+[node name="SignalConsole" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3)
+script = ExtResource("2")
+prompt = "Use the signal console"
+
+[node name="StaticBody3D" type="StaticBody3D" parent="SignalConsole"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SignalConsole/StaticBody3D"]
+shape = SubResource("console_shape")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="SignalConsole/StaticBody3D"]
+mesh = SubResource("console_mesh")
+
+[node name="ScrapPickup" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 2)
+item = ExtResource("5")
+quantity = 5
+
+[node name="CopperPickup" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 2)
+item = ExtResource("6")
+quantity = 3
+
+[node name="FilterPickup" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, -0.5)
+item = ExtResource("7")
+quantity = 1
+
+[node name="Player" parent="." instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 4)
+
+[node name="InventoryUI" parent="." instance=ExtResource("4")]

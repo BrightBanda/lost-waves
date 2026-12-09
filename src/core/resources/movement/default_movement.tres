@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="MovementData" format=3 uid="uid://canw711uhkrdv"]
+
+[ext_resource type="Script" uid="uid://dfqwgi32b0bm5" path="res://src/core/resources/scripts/movement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+gravity = 17.0
+max_fall_speed = 36.0

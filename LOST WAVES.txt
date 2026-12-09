@@ -1,0 +1,792 @@
+LOST WAVES TECHNICAL ARCHITECTURE & IMPLEMENTATION PLAN
+=============================================
+
+Document purpose
+
+This document defines the proposed technical architecture for LOST WAVES, a first-person survival, exploration, radio-restoration and
+puzzle game built in Godot 4 using GDScript.
+
+It is intended to be the project’s working architecture reference. It
+describes system responsibilities, boundaries, data ownership,
+communication, scene organization, persistence, performance
+considerations, and a staged implementation plan.
+
+PROJECT DECISIONS
+
+Engine: Godot 4 Language: GDScript World: One large, interconnected
+world Inventory: Fixed-slot inventory with stackable items Architecture:
+Component-based, independent systems Data definitions: Custom Godot
+Resource classes Communication: Direct method calls for
+queries/commands; signals for notifications Persistence: Central save
+coordinator with system-owned serialization
+
+DESIGN GOALS
+
+1.  Keep gameplay systems independent and understandable.
+
+2.  Prefer composition over deep inheritance.
+
+3.  Keep item, recipe, equipment, hazard and puzzle configuration
+    data-driven.
+
+4.  Make each system the authoritative owner of its own state.
+
+5.  Avoid unnecessary global singletons and overly generic frameworks.
+
+6.  Build the smallest playable version first, then extend it.
+
+7.  Keep the architecture suitable for a game jam: modular, but not
+    over-engineered.
+
+8.  GAME CONCEPT AND CORE LOOP
+
+    The player is stranded on an unfamiliar planet. A damaged primary
+    radio tower reveals only a limited area of the world. The player
+    explores, collects materials, crafts equipment, restores power
+    infrastructure, repairs secondary radio stations and expands the
+    communication network.
+
+Core loop: Explore -> Gather -> Craft/Repair -> Upgrade infrastructure
+-> Expand signal coverage -> Explore further -> Send distress signal.
+
+The radio network is the central progression system. The environment is
+the primary threat; combat is not a required core mechanic.
+
+Key gameplay pillars: - First-person exploration and physical
+interaction. - A helmet interface with restrained amber/brown visual
+language. - Suit monitoring and environmental hazards. - Resource
+collection, inventory and crafting. - Electrical and radio-frequency
+puzzles. - Radio coverage as a way to reveal terrain and information. -
+A persistent interconnected world. - A final long-range distress
+transmission.
+
+2. ARCHITECTURAL STYLE
+
+Use a modular monolithic architecture.
+
+The game remains one Godot project and one running game, but its systems
+are divided into focused modules. This is not a microservices
+architecture and does not require elaborate dependency-injection
+infrastructure.
+
+2.1 Responsibility boundaries - A system owns its data and rules. - A UI
+reads system state and sends commands; it does not own gameplay state. -
+A component handles one coherent capability. - A world object
+coordinates its own components and reports meaningful state changes. -
+Shared infrastructure provides services such as saving, audio and global
+event notifications. - A system should not reach into another system’s
+private variables.
+
+2.2 Composition over inheritance Use reusable child nodes/components for
+capabilities such as interaction, detection, hazard effects, audio
+feedback and resource collection.
+
+Avoid building a deep class tree such as: WorldObject ->
+InteractiveWorldObject -> RepairableInteractiveWorldObject ->
+PoweredRepairableInteractiveWorldObject.
+
+Prefer composing a relay station from: - RelayStation controller -
+InteractionComponent - PowerComponent - Repair/Puzzle interaction -
+Audio/visual feedback nodes
+
+Use inheritance only where there is a genuinely shared contract or
+lifecycle.
+
+2.3 Direct calls versus signals Use a direct method call when the caller
+needs an immediate answer. Example: Crafting asks Inventory whether the
+player has enough copper wire.
+
+Use a signal when a system announces that something happened and other
+systems may react. Example: A relay emits activated; RadioNetwork
+registers it, the map updates coverage and audio plays a confirmation
+sound.
+
+Do not use the global EventBus for every interaction. Local signals
+should remain on the component or object that owns them.
+
+3. HIGH-LEVEL SYSTEM MAP
+
+PRESENTATION - Helmet HUD - Inventory UI - Crafting UI - World map -
+Radar display - Puzzle interfaces - Pause/settings screens
+
+PLAYER - First-person controller - Interaction component - Inventory
+component - Equipment component - Suit component - Health component -
+Player audio component
+
+GAMEPLAY - Inventory service/logic - Crafting system -
+Construction/installation system - Puzzle framework and puzzle
+implementations - Resource collection - Equipment and consumables
+
+WORLD - World controller - Radio network - Radio stations and relay
+stations - Power generation/distribution - Signal coverage -
+Exploration/discovery - Radar and map data - Environmental hazards -
+Persistent world objects
+
+CORE INFRASTRUCTURE - GameManager - EventBus - SaveManager -
+AudioManager - Shared constants and small utilities
+
+4. PROJECT DIRECTORY STRUCTURE
+
+Suggested structure:
+
+res:// assets/ audio/ ambience/ player/ radio/ environment/ ui/
+materials/ models/ textures/ fonts/
+
+core/ autoloads/ event_bus.gd game_manager.gd save_manager.gd
+audio_manager.gd utilities/ game_constants.gd
+
+data/ items/ recipes/ equipment/ hazards/ puzzles/
+
+features/ player/ scenes/ scripts/ components/ interaction/ inventory/
+equipment/ suit/ health/ audio/
+
+    inventory/
+      scripts/
+      resources/
+      tests/
+
+    crafting/
+      scripts/
+      resources/
+      ui/
+
+    radio_network/
+      scenes/
+      scripts/
+      resources/
+
+    exploration/
+      scripts/
+      map/
+      radar/
+
+    puzzles/
+      base/
+      circuit/
+      frequency/
+      power_distribution/
+
+    world_resources/
+      scenes/
+      scripts/
+
+    hazards/
+      scenes/
+      scripts/
+      components/
+
+world/ scenes/ regions/ environment/ world_controller.gd
+
+ui/ helmet_hud/ inventory/ crafting/ map/ pause_menu/ main_menu/
+
+tests/ inventory/ crafting/ radio_network/ puzzles/
+
+The structure is a starting point, not a rule that every folder must
+exist immediately. Create folders as their features are implemented.
+Keep a feature’s scripts, scenes, resources and tests close together
+where practical.
+
+5. AUTOLOADS AND GLOBAL SERVICES
+
+Keep the Autoload list small.
+
+GameManager - Owns high-level game/session state: menu, playing, paused,
+game over, ending. - Coordinates high-level scene transitions. - Does
+not own inventory, suit values or radio-network rules.
+
+EventBus - Holds only genuinely cross-cutting events. - Example signals:
+player_died, relay_activated, puzzle_completed,
+signal_coverage_changed. - Do not put local inventory slot changes or
+every component signal here.
+
+SaveManager - Coordinates save/load operations. - Requests save data
+from registered systems or known owners. - Writes and reads save
+files. - Does not implement the rules for restoring inventory, suit or
+world state.
+
+AudioManager - Provides shared audio playback/mixer access if needed. -
+Gameplay systems request audio by semantic event or configured sound. -
+Avoid making every sound a global singleton call if a local
+AudioStreamPlayer is sufficient.
+
+Do not make Inventory, Crafting, Suit, Radar, Puzzle or every other
+feature an Autoload by default. Prefer owning nodes/components or
+scene-level services.
+
+6. PLAYER ARCHITECTURE
+
+Player root: Player (CharacterBody3D) CollisionShape3D CameraPivot
+(Node3D) Camera3D HelmetOverlay InteractionRay (RayCast3D)
+MovementComponent InteractionComponent InventoryComponent
+EquipmentComponent SuitComponent HealthComponent PlayerAudioComponent
+
+Player root/controller responsibilities: - Coordinate movement and
+player-level state. - Connect components where necessary. - Expose a
+small, stable player-facing API. - Avoid implementing inventory,
+survival, interaction or audio logic directly.
+
+MovementComponent: - First-person movement, gravity, jumping, crouching
+if included. - Uses CharacterBody3D movement APIs. - Does not own oxygen
+or health.
+
+InteractionComponent: - Reads the interaction ray. - Detects objects
+implementing a known interaction contract. - Shows/hides interaction
+prompts through UI-facing signals. - Calls the target’s interaction
+method. - Does not contain special-case code for every station or
+resource.
+
+EquipmentComponent: - Tracks equipped tool/item and equipment slots. -
+Checks whether a required tool is equipped. - Does not define inventory
+storage rules.
+
+PlayerAudioComponent: - Breathing loops, footsteps, suit movement and
+other player-local audio. - Reads relevant suit/movement state. - Avoids
+owning survival calculations.
+
+7. INVENTORY SYSTEM
+
+Decision: fixed number of slots; stackable items.
+
+Core concepts: A. ItemDefinition (Resource) Describes an item type: -
+id: StringName, unique and stable - display_name - description - icon -
+max_stack - category - optional tags or properties
+
+B. ItemStack Represents an amount of one item: - item definition
+reference or stable item ID - quantity
+
+C. InventoryComponent / Inventory model Owns the slots and all mutation
+rules.
+
+Recommended API: - add_item(item_definition, quantity) -> amount_added
+or amount_remaining - remove_item(item_id, quantity) -> bool /
+amount_removed - has_item(item_id, quantity) -> bool -
+get_item_count(item_id) -> int - get_slot(index) -
+can_add_item(item_definition, quantity) -> bool - get_save_data() ->
+Dictionary - load_save_data(data)
+
+Recommended signals: - inventory_changed - item_added(item_id,
+quantity) - item_removed(item_id, quantity) - inventory_full
+
+Add-item algorithm: 1. Validate item definition and requested quantity.
+2. Fill existing compatible stacks first. 3. Place remaining quantity in
+empty slots. 4. Stop when no space remains. 5. Return the amount
+successfully added or the remainder.
+
+Do not discard resources that do not fit. Resource collection should
+leave the remainder in the world or communicate the amount collected.
+
+Inventory UI: - Displays slots and quantities. - Requests move, split,
+use or discard actions from inventory/equipment systems. - Never edits
+slot data directly. - Refreshes from inventory signals/state.
+
+Persistence: - Save item IDs and quantities, not Resource object
+instances. - Resolve IDs against an item-definition database when
+loading. - Validate unknown IDs and invalid quantities safely.
+
+8. CRAFTING SYSTEM
+
+Crafting is data-driven.
+
+CraftingRecipe (Resource): - recipe_id - display_name - description -
+ingredients: array of RecipeIngredient - output_item - output_quantity -
+optional required_station - optional power/technology requirements -
+optional unlock condition
+
+RecipeIngredient (Resource): - item_id or ItemDefinition reference -
+required_quantity
+
+CraftingSystem responsibilities: - Determine whether a recipe is
+unlocked. - Check station and power requirements. - Check required
+ingredients. - Check whether output can fit. - Consume ingredients and
+grant output. - Emit crafting_completed or crafting_failed.
+
+Craft operation should be atomic from the player’s perspective: 1.
+Validate all conditions. 2. Calculate the resulting inventory
+state/capacity. 3. If any condition fails, consume nothing. 4. Remove
+ingredients. 5. Add output. 6. Emit completion.
+
+The UI asks can_craft(recipe) and calls craft(recipe). It does not
+reproduce recipe validation.
+
+Keep these concepts distinct, even if they reuse shared validation: -
+Crafting: create an item from ingredients. - Construction: place/build a
+world object or infrastructure. - Upgrading: improve an existing device
+or station.
+
+9. EQUIPMENT AND CONSUMABLES
+
+EquipmentComponent tracks currently equipped tools and protective
+equipment.
+
+Possible equipment: - Scanner - Repair tool - Cutting tool - Protective
+suit upgrades - Air filters - Battery modules - Navigation beacon
+
+Item definitions describe the item. Equipment logic describes how it is
+equipped and what capability it provides.
+
+Consumables should be processed through an item-use interface or item
+effect definition. Avoid putting every consumable’s behaviour into one
+giant match statement.
+
+10. SUIT, HEALTH AND SURVIVAL
+
+Separate suit condition from player health.
+
+SuitComponent owns: - Oxygen supply - Temperature regulation state -
+Contamination exposure - Suit integrity - Suit battery/power, if used
+
+HealthComponent owns: - Player health - Damage intake - Healing - Death
+state
+
+Hazards apply effects through explicit methods or a shared hazard-effect
+contract. The hazard does not directly modify private variables.
+
+Examples: - Toxic spores increase contamination. - Heat vents increase
+thermal exposure. - A damaged suit may reduce protection. - Low oxygen
+can eventually cause health damage. - Suit repair restores integrity.
+
+Avoid too many survival meters. The game should focus on exploration,
+radio restoration and problem-solving rather than constant meter
+maintenance.
+
+Update survival simulation at a controlled interval, for example every
+0.5 to 1 second, rather than performing all calculations every rendered
+frame. Choose actual rates through playtesting.
+
+HUD: - Reads current values from the owning components. - Shows normal
+information subtly. - Escalates visual/audio warnings only when
+thresholds are crossed. - Uses amber/brown normal-state styling and
+restrained warning colours.
+
+11. INTERACTION SYSTEM
+
+Use a consistent interaction contract for objects the player can
+interact with.
+
+Potential interactables: - Resource nodes - Relay stations -
+Generators - Crafting benches - Storage containers - Doors and
+terminals - Puzzle panels
+
+A target should expose enough information for the interaction component
+to: - Determine whether it can currently be interacted with. - Get a
+prompt/interaction label. - Execute the interaction.
+
+Avoid hardcoding target node names or using long chains of type checks
+in the player controller.
+
+Interaction should be explicit and validated by the target. For example,
+a station can reject interaction while it is already being repaired or
+while required power is unavailable.
+
+12. RESOURCE COLLECTION
+
+ResourceDefinition (Resource): - resource_id - display name - associated
+ItemDefinition - collection tool requirement - collection duration -
+optional collection animation/audio settings
+
+ResourceNode: - available quantity - resource definition - collection
+state - optional respawn rule - persistent world ID
+
+Collection flow: 1. Player interacts with resource node. 2. Node
+validates tool/range/state. 3. Collection action completes. 4. Node asks
+inventory to add the resource. 5. Node reduces its available quantity by
+the amount accepted. 6. Node emits a state change and updates visuals.
+
+If inventory is full, the resource remains available.
+
+13. RADIO NETWORK AND POWER
+
+This is the defining progression system.
+
+Keep these concepts separate:
+
+Power generation: - How much electrical energy is available.
+
+Power consumption: - How much energy active equipment requires.
+
+Transmission power: - How much power is assigned to radio transmission.
+
+Signal stability: - How reliable the communication is under
+damage/interference.
+
+Signal coverage: - Which parts of the world receive usable signal.
+
+Recommended modules:
+
+RadioNetwork - Registers known stations. - Tracks connections and
+network state. - Coordinates network recalculation. - Exposes network
+status to other systems.
+
+RadioStation / RelayStation - Owns station ID and operational state. -
+Owns damage/repair state. - Exposes transmission properties. - Reports
+activation/deactivation.
+
+PowerComponent or PowerSystem - Tracks generation, storage and
+consumption. - Determines whether consumers can operate. - Supports
+generators, batteries and power distribution.
+
+SignalCoverageSystem - Calculates effective coverage from operational
+stations. - Initially can use simple radius-based coverage. - Later can
+account for terrain obstruction, interference and station condition.
+
+Suggested early progression: - Restore primary tower. - Generate enough
+power to operate it. - Repair secondary relay. - Connect relay to
+network. - Reveal more terrain. - Find resources and further stations. -
+Upgrade transmission infrastructure. - Build sufficient power for final
+transmission.
+
+Do not make the radio tower, power grid and map all one script.
+
+Initial signal model: Use a simple radius around active stations. A
+power-dependent range formula can provide diminishing returns, but tune
+it through playtesting. Do not spend game-jam time on physically
+accurate radio propagation.
+
+Later improvements: - Terrain line-of-sight checks. - Signal
+attenuation. - Electromagnetic interference. - Damaged antennas. -
+Weather-related disruption. - Relay-to-relay connectivity.
+
+14. EXPLORATION, RADAR AND MAP
+
+Keep three different states:
+
+Signal coverage: Where the radio network currently provides a usable
+signal.
+
+Discovery: What the player has learned about the world.
+
+Physical exploration: Where the player has actually travelled.
+
+These must not be represented by one boolean.
+
+A region can be discovered by radio but never physically visited. A
+hazard can be visible on the terrain map but remain unidentified until
+scanned.
+
+Recommended data: WorldRegion / WorldCell / MapDiscoveryData.
+
+For a prototype, use a grid or region-based representation: -
+is_discovered - is_surveyed - has_signal - known points of interest -
+known hazard markers - physical visit state, if required
+
+Radar: - Displays nearby detected/known points of interest. - Reads
+discovery and detection information. - Does not reveal unknown objects
+by itself.
+
+World Map: - Displays discovered terrain. - Shows current signal
+coverage separately. - Shows surveyed hazards/resources and known
+stations. - Distinguishes unknown, signal-detected and surveyed areas.
+
+Performance: Do not create one Node per map cell. Store map data in
+arrays/dictionaries/resources and render it through a dedicated map
+visualization. For large worlds, partition data into regions/chunks.
+
+Discovery rules: - Radio scan can reveal terrain and broad anomalies. -
+Physical exploration can reveal nearby objects and details. - A
+dedicated scanner can identify hazards/resources. - Some information can
+be stale or incomplete if the world changes.
+
+15. PUZZLE FRAMEWORK
+
+Use a shared puzzle lifecycle, but allow each puzzle type to implement
+its own mechanics.
+
+Shared lifecycle: Inactive -> Started -> In Progress -> Completed or
+Failed -> Closed.
+
+Base puzzle contract may expose: - start_puzzle() - submit_solution() -
+reset_puzzle() - puzzle_started - puzzle_completed - puzzle_failed
+
+Specific puzzle implementations: CircuitPuzzle: - Validates connections
+between electrical nodes. - Can check continuity, polarity and overload
+constraints.
+
+FrequencyPuzzle: - Player adjusts frequency/amplitude or tuning
+controls. - Validates whether the receiver has a stable lock.
+
+PowerDistributionPuzzle: - Player routes limited power to required
+components. - Validates supply, demand and constraints.
+
+Do not force all puzzle mechanics into one generic puzzle script. Share
+lifecycle and completion reporting; keep puzzle rules separate.
+
+Puzzle completion flow: 1. Puzzle validates the player’s solution. 2.
+Puzzle emits completion with a stable puzzle ID. 3. Owning station
+receives the result. 4. Station changes its state. 5. RadioNetwork
+updates if relevant. 6. Map/HUD/audio respond to resulting signals.
+
+Persist puzzle completion by stable puzzle ID.
+
+16. ENVIRONMENTAL HAZARDS
+
+The planet is the primary antagonist. Combat is not required.
+
+Hazard examples: - Toxic spore plants: contamination exposure. -
+Unstable ground/quicksand: movement or escape challenge. - Geothermal
+vents: timed heat bursts. - Electrical storms: radio interference and
+equipment disruption. - Dust storms: reduced visibility and navigation
+difficulty.
+
+Prefer composed hazard scenes: Hazard root - DetectionArea -
+HazardEffect logic - Visual feedback - Audio feedback - Optional
+activation/timing controller
+
+Hazard definitions can configure: - effect type - effect amount/rate -
+detection radius - active duration - cooldown - warning duration -
+required countermeasure
+
+Hazards should be readable and fair. Give the player cues before severe
+consequences. The scanner or radio may reveal some hazards, but not
+every threat should be automatically identified by signal coverage.
+
+17. WORLD STRUCTURE AND LARGE WORLD
+
+Use one interconnected world, organized into region scenes or scene
+subtrees.
+
+Example regions: - Crash site / primary tower. - Rocky geothermal
+region. - Toxic flora region. - Abandoned infrastructure region. -
+Remote relay region.
+
+These are organizational regions, not separate levels.
+
+For the first playable build: - Use one main world scene. - Organize
+environment and props into region sub-scenes. - Keep world object IDs
+stable. - Keep world state separate from temporary scene nodes. - Do not
+build streaming prematurely.
+
+Later, if performance requires it: - Partition the world into chunks. -
+Load nearby chunks. - Unload distant visual/physical content. - Keep
+persistent state in a world-state registry/save data rather than relying
+on node existence.
+
+Persistent objects include: - Repaired stations. - Collected resource
+nodes. - Opened containers. - Completed puzzles. - Activated
+generators. - Doors or world mechanisms that changed state.
+
+18. SAVE AND LOAD
+
+SaveManager coordinates saving. Individual systems own their
+serialization.
+
+Each persistent system should expose: - get_save_data() -> Dictionary -
+load_save_data(data: Dictionary)
+
+Use stable IDs, not scene-tree paths or raw object references.
+
+Suggested save data: { “version”: 1, “player”: {}, “inventory”: {},
+“equipment”: {}, “suit”: {}, “health”: {}, “radio_network”: {},
+“exploration”: {}, “world_objects”: {}, “puzzles”: {} }
+
+Save considerations: - Save item IDs and quantities. - Save stable
+station/resource/puzzle IDs and states. - Validate data on load. -
+Provide safe defaults for missing fields. - Handle unknown item IDs
+gracefully. - Include a save version and migration strategy. - Avoid
+saving transient UI state unless required. - Consider writing to a
+temporary file before replacing the previous save to reduce corruption
+risk.
+
+Load order: 1. Load and validate save data. 2. Initialize world and
+persistent object registry. 3. Restore world-object states by stable ID.
+4. Restore player and inventory state. 5. Restore radio network and
+exploration data. 6. Recalculate derived state such as signal coverage.
+7. Refresh UI from restored system state.
+
+Derived data such as current coverage may be recalculated rather than
+stored if the calculation is deterministic and inexpensive.
+
+19. UI AND HELMET HUD
+
+The UI is a presentation layer.
+
+Helmet HUD: - Reads oxygen, temperature, contamination, integrity and
+battery from suit/health systems. - Reads signal strength and stability
+from RadioNetwork. - Reads nearby detected information from
+radar/exploration. - Displays interaction prompts from
+InteractionComponent. - Does not calculate survival, signal propagation
+or discovery.
+
+Visual direction: - Muted amber, bronze and brown. - Keep the central
+view unobstructed. - Place persistent information near screen edges. -
+Use contextual warnings instead of showing every indicator at maximum
+intensity. - Use subtle sound and visual changes to communicate signal
+degradation.
+
+Inventory/Crafting/Map/Puzzle UI: - Send commands to their owning
+systems. - Read state through public methods or signals. - Never
+directly mutate system-owned data.
+
+20. SYSTEM COMMUNICATION EXAMPLE
+
+Example: Player repairs a secondary relay.
+
+1.  InteractionComponent detects the relay and opens its repair
+    interface.
+2.  Puzzle framework starts the configured circuit puzzle.
+3.  CircuitPuzzle validates the player’s connections.
+4.  CircuitPuzzle emits puzzle_completed(puzzle_id).
+5.  RelayStation receives completion and marks itself operational.
+6.  RelayStation emits relay_activated(station_id).
+7.  RadioNetwork registers the station and recalculates coverage.
+8.  SignalCoverageSystem identifies newly covered regions.
+9.  Exploration system records newly discovered terrain.
+10. Helmet HUD refreshes signal information.
+11. Audio feedback plays a connection-established sound.
+12. Save system can persist the new station and exploration state.
+
+The puzzle does not directly manipulate the map, HUD, audio or network.
+Each system responds to the event it owns or subscribes to.
+
+21. TESTING STRATEGY
+
+Test systems independently before testing their integration.
+
+Inventory tests: - Add an item to an empty slot. - Stack an item into an
+existing stack. - Split across multiple slots. - Handle a full
+inventory. - Remove exact and insufficient quantities. - Save and
+restore item stacks.
+
+Crafting tests: - Craft with sufficient materials. - Reject missing
+ingredients. - Reject insufficient output space. - Ensure failed
+crafting consumes nothing. - Enforce station/unlock requirements.
+
+Suit tests: - Apply contamination. - Apply heat exposure. - Drain
+oxygen. - Restore filters/oxygen. - Verify health damage thresholds.
+
+Radio tests: - Register an operational station. - Ignore or exclude a
+damaged station. - Recalculate coverage. - Handle station
+deactivation. - Restore network state from save data.
+
+Puzzle tests: - Accept a valid solution. - Reject an invalid solution. -
+Prevent duplicate completion. - Restore completed state.
+
+Integration tests: - Repair relay -> network coverage changes. - Collect
+resource -> inventory changes. - Craft filter -> equipment/consumable
+availability changes. - Enter hazard -> suit stats change. - Save/load
+-> world progression remains intact.
+
+22. IMPLEMENTATION ROADMAP
+
+Build in dependency order. Each phase should end with a playable or
+testable result.
+
+PHASE 1: PROJECT FOUNDATION - Create project directory structure. -
+Configure input actions. - Create main world and test world. - Implement
+first-person movement and camera. - Implement interaction ray and basic
+interactable contract. - Create minimal GameManager and EventBus.
+Acceptance: Player can move around a test area and interact with a test
+object.
+
+PHASE 2: INVENTORY - Implement ItemDefinition resources. - Implement
+ItemStack. - Implement inventory slots and stacking. - Implement
+add/remove/query operations. - Create basic inventory UI. - Add unit
+tests. Acceptance: Player can collect resources, stack them and see
+quantities in inventory.
+
+PHASE 3: RESOURCE COLLECTION AND CRAFTING - Implement ResourceDefinition
+and ResourceNode. - Implement collection flow. - Implement
+RecipeIngredient and CraftingRecipe. - Implement CraftingSystem and
+crafting UI. - Implement atomic validation/consumption/output.
+Acceptance: Player collects materials and crafts a basic item such as an
+air filter or repair component.
+
+PHASE 4: SUIT AND HEALTH - Implement SuitComponent. - Implement
+HealthComponent. - Add oxygen, temperature, contamination and
+integrity. - Add controlled update intervals. - Connect helmet HUD. -
+Add breathing and warning audio. Acceptance: A test hazard changes suit
+stats and HUD/audio respond correctly.
+
+PHASE 5: RADIO AND POWER - Implement RadioStation and primary tower. -
+Implement power generation/storage/consumption model. - Implement
+RadioNetwork registry. - Implement basic signal range. - Connect tower
+upgrades. Acceptance: Restoring or upgrading a station changes signal
+coverage.
+
+PHASE 6: EXPLORATION AND RADAR - Implement region/grid discovery data. -
+Separate signal coverage, discovery and physical exploration. - Build
+map rendering. - Add nearby radar display. - Add scanning/detection
+rules. Acceptance: Activating a relay reveals new map terrain without
+automatically identifying every hazard.
+
+PHASE 7: PUZZLES AND RELAY RESTORATION - Implement shared puzzle
+lifecycle. - Build circuit puzzle. - Build frequency puzzle if scope
+allows. - Connect puzzle completion to relay state. - Persist puzzle
+completion. Acceptance: Player can solve a puzzle to restore a relay and
+expand the network.
+
+PHASE 8: HAZARDS AND WORLD CONTENT - Implement toxic spores. - Implement
+unstable terrain or geothermal vents. - Add scanner warnings and
+countermeasures. - Add resource nodes, stations and environmental
+storytelling. Acceptance: Player must prepare and make decisions before
+exploring dangerous areas.
+
+PHASE 9: SAVE/LOAD AND ENDING - Implement system-owned save data. - Add
+stable IDs to persistent objects. - Restore world state in a controlled
+order. - Implement final power/transmission objective. - Add
+ending/rescue sequence. Acceptance: A saved game restores progression
+and the player can complete the distress transmission.
+
+23. GAME-JAM SCOPE CONTROL
+
+Do not attempt to build every system at full depth immediately.
+
+Recommended first playable slice: - One small interconnected region. -
+One primary radio tower. - One secondary relay. - Two or three resource
+types. - Fixed-slot inventory. - One crafting recipe. - One
+power-generation mechanic. - One circuit puzzle. - One environmental
+hazard. - Basic map reveal. - One final distress transmission objective.
+
+Suggested initial hazards: 1. Toxic spores. 2. Geothermal vent or
+unstable ground.
+
+Suggested initial puzzle: Circuit restoration.
+
+Suggested initial crafted item: Replacement fuse or signal component.
+
+Add complexity only after the complete loop works from beginning to end.
+
+24. TECHNICAL RULES AND ANTI-PATTERNS
+
+DO: - Use typed GDScript where practical. - Use class_name for reusable
+domain classes when appropriate. - Use custom Resources for static
+definitions/configuration. - Use signals for notifications. - Use direct
+calls for queries and commands. - Use stable IDs for saveable world
+objects. - Keep UI separate from gameplay rules. - Test inventory,
+crafting and radio calculations independently. - Prefer small components
+with clear APIs. - Document non-obvious dependencies.
+
+DON’T: - Put all gameplay logic in Player.gd. - Make every system an
+Autoload. - Let UI scripts mutate gameplay data directly. - Let the
+EventBus become a global dumping ground. - Make the puzzle framework
+dictate every puzzle’s internal mechanics. - Create a Node for every map
+cell. - Save raw node references or fragile scene-tree paths. -
+Recalculate expensive systems every frame without need. - Build world
+streaming before profiling shows it is needed. - Add survival meters
+that create busywork without meaningful decisions. - Over-generalize
+systems before a second real use case exists.
+
+25. DEFINITION OF DONE
+
+A system is ready to integrate when: - Its responsibility is clear. -
+Its public API is documented. - It owns and validates its own data. - It
+does not depend on unrelated UI code. - It emits useful state-change
+signals. - It handles invalid input and failure cases. - It has basic
+tests or a repeatable test scene. - Its save/load behaviour is defined
+if its state persists.
+
+FINAL ARCHITECTURAL PRINCIPLE
+
+DEAD FREQUENCY should be built from independent systems that cooperate
+through small, explicit contracts.
+
+The player explores and interacts. Inventory owns item storage. Crafting
+owns recipe execution. Suit systems own survival values. Puzzles own
+their mechanics. Stations own their local state. RadioNetwork owns
+communication progression. Exploration owns discovered information. UI
+presents state without owning it. SaveManager coordinates persistence
+without taking ownership away from the systems.
+
+The architecture should support the central game fantasy:
+
+YOU ARE NOT TRYING TO CONQUER AN ALIEN PLANET. YOU ARE TRYING TO MAKE
+THE PLANET HEAR YOU.

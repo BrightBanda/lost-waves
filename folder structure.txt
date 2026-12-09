@@ -1,0 +1,70 @@
+
+res://
+│
+├── core/
+│   ├── game_manager.gd
+│   ├── event_bus.gd
+│   ├── save_manager.gd
+│   └── audio_manager.gd
+│
+├── gameplay/
+│   ├── player/
+│   │   ├── player.tscn
+│   │   ├── player_controller.gd
+│   │   ├── interaction_component.gd
+│   │   └── suit_system.gd
+│   │
+│   ├── inventory/
+│   │   ├── inventory_system.gd
+│   │   ├── inventory_item.gd
+│   │   └── inventory_slot.gd
+│   │
+│   ├── crafting/
+│   │   ├── crafting_system.gd
+│   │   └── crafting_recipe.gd
+│   │
+│   ├── puzzles/
+│   │   ├── puzzle_base.gd
+│   │   ├── circuit_puzzle.gd
+│   │   ├── frequency_puzzle.gd
+│   │   └── power_puzzle.gd
+│   │
+│   └── equipment/
+│       └── equipment_system.gd
+│
+├── world/
+│   ├── radio_network/
+│   │   ├── radio_network.gd
+│   │   ├── radio_tower.gd
+│   │   └── relay_station.gd
+│   │
+│   ├── exploration/
+│   │   ├── radar_system.gd
+│   │   └── world_map.gd
+│   │
+│   ├── resources/
+│   │   ├── resource_node.gd
+│   │   └── resource_definition.gd
+│   │
+│   └── hazards/
+│       ├── hazard_base.gd
+│       ├── toxic_spores.gd
+│       └── geothermal_vent.gd
+│
+├── ui/
+│   ├── helmet_hud/
+│   ├── inventory/
+│   ├── crafting/
+│   ├── map/
+│   └── puzzles/
+│
+├── data/
+│   ├── items/
+│   ├── recipes/
+│   ├── equipment/
+│   └── puzzles/
+│
+└── scenes/
+    ├── main_menu.tscn
+    ├── game_world.tscn
+    └── test_world.tscn

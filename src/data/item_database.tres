@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemDatabase" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/gameplay/inventory/item_database.gd" id="1"]
+[ext_resource type="Resource" path="res://src/data/items/scrap_metal.tres" id="2"]
+[ext_resource type="Resource" path="res://src/data/items/copper_wire.tres" id="3"]
+[ext_resource type="Resource" path="res://src/data/items/filter_canister.tres" id="4"]
+[ext_resource type="Resource" path="res://src/data/items/signal_fuse.tres" id="5"]
+
+[resource]
+script = ExtResource("1")
+items = [ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5")]

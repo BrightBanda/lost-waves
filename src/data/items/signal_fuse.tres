@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/gameplay/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"signal_fuse"
+display_name = "Signal Fuse"
+description = "A ceramic fuse that protects radio transmission coils."
+max_stack = 5
+category = &"component"
