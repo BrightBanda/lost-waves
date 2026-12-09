@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SuitDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/gameplay/suit/suit_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+max_oxygen = 180.0
+oxygen_drain_per_second = 0.6
+low_oxygen_threshold = 30.0
+suffocation_damage_per_second = 4.0
+normal_temperature = 21.0
+max_safe_temperature = 35.0
+heat_damage_threshold = 42.0
+temperature_regulation_per_second = 0.4
+heat_damage_per_second = 5.0
+max_contamination = 100.0
+contamination_warning_threshold = 60.0
+contamination_damage_per_second = 3.0
+max_integrity = 100.0
+integrity_warning_threshold = 40.0
+update_interval = 0.5

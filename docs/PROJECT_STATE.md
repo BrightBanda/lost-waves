@@ -4,7 +4,7 @@ Read this first when asked "what's next". It is a short snapshot of the
 roadmap, current state and commands; it does not replace the feature docs or
 `IMPLEMENTATION_LOG.md`.
 
-Last updated: 2026-12-09 (Phase 3 + inventory/crafting UI polish)
+Last updated: 2026-12-09 (Phase 4 suit and health)
 
 ## Current status
 
@@ -13,19 +13,25 @@ Last updated: 2026-12-09 (Phase 3 + inventory/crafting UI polish)
 | 1 — Project foundation | Done |
 | 2 — Inventory | Done |
 | 3 — Resource collection and crafting | Done |
-| 4 — Suit and health | **Next** |
-| 5 — Radio and power | Not started |
+| 4 — Suit and health | Done |
+| 5 — Radio and power | **Next** |
 | 6 — Exploration and radar | Not started |
 | 7 — Puzzles and relay restoration | Not started |
 | 8 — Hazards and world content | Not started |
 | 9 — Save/load and ending | Not started |
 
-### Phase 4 preview
+### Phase 4 delivered
 
-Not started. The intended slice is `SuitComponent` (oxygen, temperature,
-contamination, integrity), player `HealthComponent` wiring, a controlled
-survival tick, `HelmetHUD`, breathing/warning audio, and a test hazard that
-changes suit stats, HUD and audio.
+`SuitComponent` (oxygen, temperature, contamination, integrity), player
+`HealthComponent` wiring, a controlled survival tick, `HelmetHUD`,
+procedural breathing/warning audio, and a `ToxicSpores` test hazard. A fast
+hazard in `test_world.tscn` at `(6, 0, 0)` crosses the warning bands quickly;
+the gameplay hazard is at `(8, 0, -6)` in `game_world.tscn`.
+
+### Phase 5 preview
+
+Radio stations, towers/power, a station registry and usable signal range. The
+station upgrade should change coverage; keep station ids stable for save/load.
 
 ## Roadmap quick reference
 
@@ -46,12 +52,14 @@ changes suit stats, HUD and audio.
 | Area | Main files |
 |---|---|
 | Core | `src/core/event_bus.gd`, `src/core/game_manager.gd` |
-| Player | `src/player/player.gd/.tscn`, `src/player/states/`, `src/player/interaction_component.gd` |
+| Player | `src/player/player.gd/.tscn`, `src/player/states/`, `src/player/interaction_component.gd`, `src/player/player_audio_component.gd` |
 | Interaction | `src/gameplay/interaction/interactable.gd`, `simple_interactable.gd` |
 | Inventory | `src/gameplay/inventory/` |
 | Crafting | `src/gameplay/crafting/`, `src/data/recipes/` |
+| Suit / health | `src/gameplay/suit/`, `src/gameplay/health/`, `src/data/suit/default_suit.tres` |
+| Hazards | `src/world/hazards/` (`HazardBase`, `ToxicSpores`) |
 | Resources | `src/world/resources/`, `src/data/resources/` |
-| UI | `src/ui/shared/ui_theme.gd`, `src/ui/inventory/`, `src/ui/crafting/` |
+| UI | `src/ui/shared/ui_theme.gd`, `src/ui/inventory/`, `src/ui/crafting/`, `src/ui/helmet_hud/` |
 | Worlds | `src/levels/game_world.tscn`, `test_world.tscn`, `playground.tscn` |
 
 ## Controls
@@ -72,6 +80,8 @@ changes suit stats, HUD and audio.
 - Resource ids: `scrap_deposit`, `copper_deposit`.
 - Recipe ids: `signal_fuse`, `filter_canister`.
 - Recipes: fuse = 3 scrap + 2 copper; filter = 2 scrap + 1 copper.
+- Hazard id: `toxic_spores` (contamination).
+- Suit tuning: `src/data/suit/default_suit.tres`.
 - Keep ids stable once saved content exists.
 
 ## Test commands
@@ -87,6 +97,7 @@ godot --headless --path . res://tools/movement_test.tscn
 godot --headless --path . res://tools/interaction_test.tscn
 godot --headless --path . res://tools/resource_test.tscn
 godot --headless --path . res://tools/crafting_test.tscn
+godot --headless --path . res://tools/suit_test.tscn
 ```
 
 Each prints `... PASSED` and exits non-zero on failure.
@@ -101,6 +112,7 @@ Each prints `... PASSED` and exits non-zero on failure.
 | `INVENTORY.md` | Items, slots, pickups, inventory UI |
 | `RESOURCES.md` | Deposits, yields, cooldown/depletion |
 | `CRAFTING.md` | Recipes, atomic crafting, crafting UI |
+| `SUIT_HEALTH.md` | Suit, health, HUD, audio, hazards |
 | `IMPLEMENTATION_LOG.md` | Chronological change record |
 
 ## Working rules
@@ -114,7 +126,8 @@ Each prints `... PASSED` and exits non-zero on failure.
 
 ## Next actions
 
-1. Finish Phase 4: `SuitComponent`, player wiring, `HelmetHUD`,
-   `PlayerAudioComponent`, toxic-spore test hazard, suit tests, docs.
-2. Then Phase 5: radio stations, power model, network registry and signal
-   range.
+1. Phase 5: radio stations, towers/power, station registry and usable signal
+   range. Station upgrades should change coverage.
+2. Keep the suit consumables (oxygen, decontamination, repair) as a later
+   content pass; `filter_canister` is still unused.
+3. Add a death screen/respawn flow when the menu/ending slice exists.

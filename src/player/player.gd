@@ -12,6 +12,9 @@ extends CharacterBody3D
 @onready var interaction: InteractionComponent = $InteractionComponent
 @onready var inventory: InventoryComponent = $InventoryComponent
 @onready var crafting: CraftingSystem = $CraftingSystem
+@onready var health: HealthComponent = $HealthComponent
+@onready var suit: SuitComponent = $SuitComponent
+@onready var audio: PlayerAudioComponent = $PlayerAudioComponent
 
 ## True while the crouch action is held and there is room to stand back up.
 var is_crouched: bool = false
@@ -26,6 +29,9 @@ var _capsule: CapsuleShape3D
 
 
 func _ready() -> void:
+	if health != null and not health.died.is_connected(_on_died):
+		health.died.connect(_on_died)
+
 	if data == null:
 		push_error("Player needs a MovementData resource.")
 		return
@@ -161,3 +167,8 @@ func _update_sprint() -> void:
 		and get_movement_input() != Vector2.ZERO
 	)
 	camera.set_sprinting(is_sprinting)
+
+
+func _on_died() -> void:
+	EventBus.player_died.emit(self)
+	GameManager.game_over()

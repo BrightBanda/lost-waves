@@ -268,4 +268,85 @@ entry here (newest last) and update the matching feature doc.
   the existing integration tests still describe visible content.
 - Phase 4 (suit and health) remains the next roadmap phase.
 
+## 2026-12-09 — Phase 4: suit and health
+
+### Added
+
+- `src/gameplay/suit/suit_definition.gd` — `SuitDefinition`, the tuning
+  resource for oxygen, temperature, contamination, integrity and the survival
+  update interval.
+- `src/gameplay/suit/suit_component.gd` — `SuitComponent`: controlled-interval
+  simulation, oxygen drain, temperature regulation, contamination/integrity
+  mutators, warnings, damage bands and `suit_changed` / `warnings_changed`
+  signals. Damage scales from 1x at full integrity to 2x at zero.
+- `src/gameplay/health/health_component.gd` — `HealthComponent`: health,
+  damage, healing, death state, and the `health_changed`, `damaged`, `healed`
+  and `died` signals.
+- `src/data/suit/default_suit.tres` — 180 oxygen, 0.6/s drain, 21 C normal,
+  35 C warning, 42 C damage, 100 contamination, 100 integrity, 0.5 s tick.
+- `src/world/hazards/hazard_base.gd` — `HazardBase` trigger volume with
+  contamination/heat/integrity effects and a controlled tick.
+- `src/world/hazards/toxic_spores.gd` / `.tscn` — `ToxicSpores` contamination
+  hazard with a translucent green volume and label.
+- `src/ui/helmet_hud/helmet_hud.gd` / `.tscn` — `HelmetHUD` with oxygen,
+  temperature, contamination, integrity and health bars, formatted values and
+  a combined warning line. Binds through `player_suit` / `player_health`.
+- `src/player/player_audio_component.gd` — procedural looping breathing noise
+  and warning beep, with a low-oxygen volume/pitch shift. Playback is skipped
+  in headless runs; streams are still generated.
+- `tools/suit_test.gd` / `.tscn` — model and world integration coverage.
+- `docs/SUIT_HEALTH.md` — architecture, tuning, API, HUD, audio, hazards and
+  tuning notes.
+
+### Changed
+
+- `src/player/player.tscn` — added `HealthComponent`, `SuitComponent` (default
+  definition, health link) and `PlayerAudioComponent`; groups `player_health`
+  and `player_suit`.
+- `src/player/player.gd` — exposes the new components, connects
+  `HealthComponent.died` to `_on_died()`, and emits `EventBus.player_died`
+  before calling `GameManager.game_over()`.
+- `src/levels/test_world.tscn` — added `HelmetHUD` and a fast `ToxicSpores` at
+  `(6, 0, 0)` (`120/s`, `0.25 s` tick), clear of the existing interaction-ray
+  targets.
+- `src/levels/game_world.tscn` — added `HelmetHUD` and a `ToxicSpores` at
+  `(8, 0, -6)` with the default `18/s` rate.
+- `docs/README.md` — added `SUIT_HEALTH.md`, the suit/health/hazard domains,
+  the suit test and the `--quit-after 120` check.
+- `docs/CORE.md` — documented that the player, not health, emits
+  `player_died` and calls `game_over()`.
+- `docs/PROJECT_STATE.md` — Phase 4 marked done, Phase 5 marked next, systems,
+  data contracts, tests and docs updated.
+
+### Verification
+
+- `godot --headless --path . --import` — registered the new global classes.
+- `godot --headless --path . --quit-after 120` — no script/parse errors.
+- Rendered a temporary HUD/hazard preview scene with contamination and heat
+  warnings, inspected the layout and deleted the preview scene.
+- `suit_test.tscn` — PASSED: default values, clamping, warning bands, reset,
+  suffocation/heat/toxin damage, integrity damage scaling, health healing and
+  death, HUD binding, audio state, hazard contamination, exit,
+  decontamination and the player death/game-over path.
+- `core`, `inventory`, `pickup`, `smoke`, `movement`, `interaction`,
+  `resource`, `crafting` — PASSED.
+
+### Notes
+
+- The survival simulation runs every `SuitDefinition.update_interval` (0.5 s),
+  not every rendered frame; `advance(seconds)` remains available for exact
+  tests.
+- Health damage is always explicit: `SuitComponent` calls
+  `HealthComponent.apply_damage()` with `suffocation`, `heat` or
+  `contamination` as the source.
+- Contamination has no passive decay yet; oxygen refills, decontamination and
+  integrity repair will be consumable-driven in a later content pass.
+  `filter_canister` remains unused.
+- The toxic-spore test hazard is intentionally fast so the HUD and audio
+  warning bands are reached in about a second; the gameplay hazard uses the
+  slower default.
+- Player death ends the session through `GameManager`; there is no respawn or
+  death screen yet.
+
+
 

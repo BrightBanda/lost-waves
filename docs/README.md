@@ -20,6 +20,7 @@ next action instead of re-reading the full plan.
 | `INVENTORY.md` | Items, fixed-slot inventory, pickups and the inventory UI |
 | `RESOURCES.md` | Resource definitions, harvestable deposits, cooldown/depletion |
 | `CRAFTING.md` | Recipes, atomic crafting, keyboard crafting UI |
+| `SUIT_HEALTH.md` | Suit simulation, health, helmet HUD, audio and hazards |
 | `IMPLEMENTATION_LOG.md` | What changed, when, and how it was verified |
 
 ## Implementation root
@@ -32,17 +33,17 @@ All code lives under `src/`, which is the implementation of the logical
 |---|---|
 | `core/` | `src/core/` (`event_bus.gd`, `game_manager.gd`, components, resources) |
 | `gameplay/player/` | `src/player/` (existing convention) |
-| `gameplay/inventory/`, `crafting/`, `puzzles/`, `equipment/` | `src/gameplay/...` |
+| `gameplay/inventory/`, `crafting/`, `suit/`, `health/`, `puzzles/`, `equipment/` | `src/gameplay/...` |
 | `gameplay/interaction/` (part of the player per the doc) | `src/gameplay/interaction/` + `src/player/interaction_component.gd` |
-| `world/` | `src/world/` (resource nodes) |
-| `ui/` | `src/ui/` (inventory and crafting panels) |
-| `data/` | `src/data/` (items, resources, recipes, databases) |
+| `world/` | `src/world/` (resource nodes, hazards) |
+| `ui/` | `src/ui/` (inventory, crafting, helmet HUD) |
+| `data/` | `src/data/` (items, resources, recipes, suit, databases) |
 | `scenes/` | `src/levels/` (main/test worlds) |
 
 ## Tests
 
 ```bash
-godot --headless --path . --quit-after 60          # script/parse check
+godot --headless --path . --quit-after 120         # script/parse check
 godot --headless --path . res://tools/core_test.tscn
 godot --headless --path . res://tools/smoke_test.tscn
 godot --headless --path . res://tools/movement_test.tscn
@@ -51,6 +52,7 @@ godot --headless --path . res://tools/inventory_test.tscn
 godot --headless --path . res://tools/pickup_test.tscn
 godot --headless --path . res://tools/resource_test.tscn
 godot --headless --path . res://tools/crafting_test.tscn
+godot --headless --path . res://tools/suit_test.tscn
 ```
 
 Each prints `... PASSED` and exits non-zero on failure.

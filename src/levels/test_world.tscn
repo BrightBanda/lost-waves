@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="PackedScene" path="res://src/player/player.tscn" id="1"]
 [ext_resource type="Script" path="res://src/gameplay/interaction/simple_interactable.gd" id="2"]
@@ -10,6 +10,8 @@
 [ext_resource type="PackedScene" path="res://src/ui/crafting/crafting_ui.tscn" id="8"]
 [ext_resource type="Resource" path="res://src/data/resources/scrap_deposit.tres" id="9"]
 [ext_resource type="Resource" path="res://src/data/resources/copper_deposit.tres" id="10"]
+[ext_resource type="PackedScene" path="res://src/ui/helmet_hud/helmet_hud.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://src/world/hazards/toxic_spores.tscn" id="12"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -89,3 +91,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 [node name="InventoryUI" parent="." instance=ExtResource("4")]
 
 [node name="CraftingUI" parent="." instance=ExtResource("8")]
+
+[node name="ToxicSpores" parent="." instance=ExtResource("12")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 0)
+rate_per_second = 120.0
+tick_interval = 0.25
+
+[node name="HelmetHUD" parent="." instance=ExtResource("11")]

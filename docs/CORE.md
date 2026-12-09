@@ -75,6 +75,9 @@ local signals on the object or component that owns them.
 | `puzzle_completed(puzzle_id)` | A puzzle is solved |
 | `signal_coverage_changed(covered_regions)` | Usable radio coverage changes |
 
+`Player` connects `HealthComponent.died`, emits `player_died(self)` and then
+calls `GameManager.game_over()`. Health itself never touches the event bus.
+
 Do **not** add inventory slot changes, interaction prompts or other local
 notifications here. If only one system cares, use that system's own signal.
 

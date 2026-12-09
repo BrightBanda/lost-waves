@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://src/player/player.gd" id="1"]
 [ext_resource type="Script" path="res://src/core/state_machine/state_machine.gd" id="2"]
@@ -13,6 +13,10 @@
 [ext_resource type="Resource" path="res://src/data/item_database.tres" id="11"]
 [ext_resource type="Script" path="res://src/gameplay/crafting/crafting_system.gd" id="12"]
 [ext_resource type="Resource" path="res://src/data/recipe_database.tres" id="13"]
+[ext_resource type="Script" path="res://src/gameplay/health/health_component.gd" id="14"]
+[ext_resource type="Script" path="res://src/gameplay/suit/suit_component.gd" id="15"]
+[ext_resource type="Resource" path="res://src/data/suit/default_suit.tres" id="16"]
+[ext_resource type="Script" path="res://src/player/player_audio_component.gd" id="17"]
 
 [sub_resource type="CapsuleShape3D" id="capsule"]
 radius = 0.35
@@ -57,6 +61,18 @@ item_database = ExtResource("11")
 script = ExtResource("12")
 inventory = NodePath("../InventoryComponent")
 recipe_database = ExtResource("13")
+
+[node name="HealthComponent" type="Node" parent="." groups=["player_health"]]
+script = ExtResource("14")
+max_health = 100.0
+
+[node name="SuitComponent" type="Node" parent="." groups=["player_suit"] node_paths=PackedStringArray("health")]
+script = ExtResource("15")
+definition = ExtResource("16")
+health = NodePath("../HealthComponent")
+
+[node name="PlayerAudioComponent" type="Node" parent="."]
+script = ExtResource("17")
 
 [node name="StateMachine" type="Node" parent="." node_paths=PackedStringArray("initial_state")]
 script = ExtResource("2")
