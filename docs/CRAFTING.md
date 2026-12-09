@@ -13,6 +13,7 @@ inventory and never creates a second inventory.
 | `src/gameplay/crafting/recipe_database.gd` | `RecipeDatabase` — id → recipe lookup |
 | `src/gameplay/crafting/crafting_system.gd` | `CraftingSystem` — validation and atomic execution |
 | `src/ui/crafting/crafting_ui.gd` / `.tscn` | `CraftingUI` panel |
+| `src/ui/shared/ui_theme.gd` | `UITheme` palette and style helpers for all panels |
 | `src/data/recipes/*.tres` | Authored recipes |
 | `src/data/recipe_database.tres` | The project's recipe database |
 
@@ -99,9 +100,14 @@ station-free.
 `CraftingUI` (`Control`) is presentation only:
 
 - Finds the player's `CraftingSystem` through the `player_crafting` group.
-- Lists every recipe with a hotkey prefix, output quantity and live
-  `have/need` ingredient counts.
-- Colours craftable rows amber and uncraftable rows muted.
+- Uses `UITheme` for the shared amber/brown panel, card and typography
+  styling.
+- Shows a header with the page title and recipe count.
+- Renders one card per recipe, with a hotkey chip, output quantity, live
+  `have/need` ingredient counts and a status line (`READY`,
+  `MISSING INGREDIENTS`, `INVENTORY FULL`, `LOCKED`, `REQUIRES STATION`).
+- Colours counted ingredients amber when satisfied and red when missing;
+  ready cards get a brighter border.
 - Rebuilds on `inventory_changed`, `crafting_completed` and `crafting_failed`.
 - Starts visible. Press `C` (the `crafting` action) to toggle it.
 - Press `1`–`9` to craft the matching row. Clicking is not required because

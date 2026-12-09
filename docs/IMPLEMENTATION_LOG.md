@@ -223,3 +223,49 @@ entry here (newest last) and update the matching feature doc.
 - The crafting panel is keyboard-first because the mouse is captured during
   play. It ignores mouse input and does not pause the game.
 
+## 2026-12-09 — Inventory/crafting UI polish and project state cache
+
+### Added
+
+- `src/ui/shared/ui_theme.gd` — `UITheme`, the shared amber/brown palette
+  (`BG_PANEL`, `BG_CARD`, `BG_SLOT`, borders, text) and helpers for panel,
+  slot, card and separator styles plus category colours.
+- `docs/PROJECT_STATE.md` — compact snapshot of the roadmap, current phase,
+  controls, data contracts, test commands, docs and next action. Linked from
+  `docs/README.md` as the first thing to read.
+
+### Changed
+
+- `src/ui/inventory/inventory_ui.gd` / `.tscn` — restyled with `UITheme`;
+  added a header count (`used / total SLOTS`), category colour swatches, slot
+  numbers, dimmed empty slots and bottom-aligned quantities. The panel is
+  taller and uses the shared border/corner style.
+- `src/ui/crafting/crafting_ui.gd` / `.tscn` — replaced plain labels with
+  recipe cards: hotkey chip, output quantity, live ingredient counts (amber
+  when satisfied, red when missing), status line and a brighter border for
+  ready recipes. Added a header recipe count and a scroll area.
+- `docs/INVENTORY.md`, `docs/CRAFTING.md` — document the new panel structure
+  and shared theme.
+- `docs/README.md` — links `PROJECT_STATE.md` and requires updating it when
+  the phase/status changes.
+
+### Verification
+
+- `godot --headless --path . --import` — registered `UITheme`.
+- `godot --headless --path . --quit-after 120` — no script errors.
+- Rendered a temporary UI preview scene (scrap/copper/filter/fuse states) and
+  inspected the result; the preview scene was deleted afterwards.
+- `inventory_test.tscn` — PASSED.
+- `pickup_test.tscn` — PASSED (including `get_displayed_item_names()`).
+- `crafting_test.tscn` — PASSED (including row text and craftable states).
+- `core`, `smoke`, `movement`, `interaction`, `resource` — PASSED.
+
+### Notes
+
+- Both panels remain presentation-only; no inventory or crafting rules moved
+  into the UI.
+- `get_displayed_item_names()` and `get_row_texts()` keep their public shape so
+  the existing integration tests still describe visible content.
+- Phase 4 (suit and health) remains the next roadmap phase.
+
+

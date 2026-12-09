@@ -1,5 +1,6 @@
 ## Keyboard-first crafting panel. Reads the player's CraftingSystem through the
-## `player_crafting` group and lists every recipe with live ingredient counts.
+## `player_crafting` group and renders one card per recipe with live ingredient
+## counts and availability.
 ##
 ## Press the `crafting` action (C) to show or hide the panel, and press 1-9 to
 ## craft the matching row. Mouse clicking is intentionally not required because
@@ -8,26 +9,29 @@ class_name CraftingUI
 extends Control
 
 @export var toggle_action: StringName = &"crafting"
-## Start shown so the Phase 3 loop can be tested immediately.
+## Start shown so the current build can be tested immediately.
 @export var start_visible: bool = true
 
 var crafting: CraftingSystem
 var _recipes: Array = []
+var _row_texts: Array[String] = []
 
-@onready var _list: VBoxContainer = $Panel/Margin/VBox/List
-@onready var _title: Label = $Panel/Margin/VBox/Title
+@onready var _panel: PanelContainer = $Panel
+@onready var _list: VBoxContainer = $Panel/Margin/VBox/Scroll/List
+@onready var _title: Label = $Panel/Margin/VBox/Header/Title
+@onready var _count: Label = $Panel/Margin/VBox/Header/Count
 @onready var _hint: Label = $Panel/Margin/VBox/Hint
 @onready var _status: Label = $Panel/Margin/VBox/Status
 
 
 func _ready() -> void:
 	visible = start_visible
-	_title.add_theme_color_override("font_color", Color(0.93, 0.72, 0.38))
-	_title.add_theme_font_size_override("font_size", 16)
-	_hint.add_theme_color_override("font_color", Color(0.55, 0.5, 0.42))
-	_hint.add_theme_font_size_override("font_size", 11)
-	_status.add_theme_color_override("font_color", Color(0.88, 0.42, 0.32))
-	_status.add_theme_font_size_override("font_size", 11)
+	_panel.add_theme_stylebox_override("panel", UITheme.panel_style())
+	UITheme.apply_title(_title)
+	UITheme.apply_small(_count)
+	UITheme.apply_status(_status)
+	UITheme.apply_small(_hint)
+	_list.add_theme_constant_override("separation", 8)
 	_bind_crafting()
 
 
@@ -67,12 +71,7 @@ func craft_index(index: int) -> bool:
 
 ## Text of each visible recipe row, in display order. Used by tests.
 func get_row_texts() -> Array[String]:
-	var texts: Array[String] = []
-	for child in _list.get_children():
-		var label := child as Label
-		if label != null:
-			texts.append(label.text)
-	return texts
+	return _row_texts.duplicate()
 
 
 ## Whether each displayed recipe can currently be crafted.
@@ -111,32 +110,84 @@ func _refresh() -> void:
 		child.queue_free()
 
 	_recipes = crafting.get_recipes()
+	_row_texts.clear()
 	for i in _recipes.size():
-		_list.add_child(_make_row(i, _recipes[i]))
+		_list.add_child(_make_card(i, _recipes[i]))
+	_count.text = "%d RECIPES" % _recipes.size()
 
 
-func _make_row(index: int, recipe: CraftingRecipe) -> Label:
-	var label := Label.new()
+func _make_card(index: int, recipe: CraftingRecipe) -> Control:
+	var reason := crafting.get_validation_reason(recipe)
+	var ready := reason == &""
+
+	var card := PanelContainer.new()
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_theme_stylebox_override("panel", UITheme.card_style(ready))
+
+	var margin := MarginContainer.new()
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_theme_constant_override("margin_left", 9)
+	margin.add_theme_constant_override("margin_top", 8)
+	margin.add_theme_constant_override("margin_right", 9)
+	margin.add_theme_constant_override("margin_bottom", 8)
+	card.add_child(margin)
+
+	var label := RichTextLabel.new()
+	label.bbcode_enabled = true
+	label.fit_content = true
+	label.scroll_active = false
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_size_override("font_size", 11)
+	label.add_theme_font_size_override("normal_font_size", 11)
+	label.add_theme_font_size_override("bold_font_size", 11)
+	label.add_theme_color_override("default_color", UITheme.TEXT)
+	label.text = _card_bbcode(index, recipe, reason)
+	margin.add_child(label)
 
-	var prefix := "[%d] " % (index + 1) if index < 9 else "     "
-	var craftable := crafting.can_craft(recipe)
-	label.text = "%s%s -> x%d\n%s" % [
-		prefix,
+	_row_texts.append("%d %s x%d\n%s\n%s" % [
+		index + 1,
 		recipe.display_name,
 		recipe.output_quantity,
-		_ingredient_text(recipe),
+		_ingredient_plain(recipe),
+		_status_text(reason),
+	])
+	return card
+
+
+func _card_bbcode(index: int, recipe: CraftingRecipe, reason: StringName) -> String:
+	var chip := "[bgcolor=#4a3a1e][color=#f5c76a][b] %d [/b][/color][/bgcolor]" % (index + 1)
+	var header := "%s  [color=#f5c76a][b]%s[/b][/color]  [color=#8d7d60]x%d[/color]" % [
+		chip,
+		recipe.display_name,
+		recipe.output_quantity,
 	]
-	label.add_theme_color_override(
-		"font_color",
-		Color(0.95, 0.8, 0.5) if craftable else Color(0.6, 0.55, 0.5)
-	)
-	return label
+	var status := "[color=#%s]%s[/color]" % [
+		_status_color(reason).to_html(false),
+		_status_text(reason),
+	]
+	return "%s\n%s\n%s" % [header, _ingredient_bbcode(recipe), status]
 
 
-func _ingredient_text(recipe: CraftingRecipe) -> String:
+func _ingredient_bbcode(recipe: CraftingRecipe) -> String:
+	var parts: Array[String] = []
+	for entry in recipe.ingredients:
+		var ingredient := entry as RecipeIngredient
+		if ingredient == null:
+			continue
+		var have := 0
+		if crafting != null and crafting.inventory != null:
+			have = crafting.inventory.get_item_count(ingredient.item_id)
+		var color := UITheme.AMBER if have >= ingredient.quantity else UITheme.DANGER
+		parts.append("[color=#b9ad96]%s[/color] [color=#%s]%d/%d[/color]" % [
+			_item_name(ingredient.item_id),
+			color.to_html(false),
+			have,
+			ingredient.quantity,
+		])
+	return "   ".join(parts)
+
+
+func _ingredient_plain(recipe: CraftingRecipe) -> String:
 	var parts: Array[String] = []
 	for entry in recipe.ingredients:
 		var ingredient := entry as RecipeIngredient
@@ -150,7 +201,33 @@ func _ingredient_text(recipe: CraftingRecipe) -> String:
 			have,
 			ingredient.quantity,
 		])
-	return ", ".join(parts)
+	return "   ".join(parts)
+
+
+func _status_text(reason: StringName) -> String:
+	match reason:
+		&"":
+			return "READY"
+		&"missing_ingredients":
+			return "MISSING INGREDIENTS"
+		&"no_space":
+			return "INVENTORY FULL"
+		&"locked":
+			return "LOCKED"
+		&"station":
+			return "REQUIRES STATION"
+		_:
+			return "UNAVAILABLE"
+
+
+func _status_color(reason: StringName) -> Color:
+	match reason:
+		&"":
+			return UITheme.AMBER
+		&"missing_ingredients", &"no_space":
+			return UITheme.DANGER
+		_:
+			return UITheme.TEXT_DIM
 
 
 func _item_name(item_id: StringName) -> String:
@@ -169,12 +246,14 @@ func _hotkey_index(event: InputEventKey) -> int:
 
 
 func _on_crafted(recipe_id: StringName, _output_id: StringName, quantity: int) -> void:
-	_status.text = "Crafted %s x%d" % [_recipe_name(recipe_id), quantity]
+	_status.text = "CRAFTED %s x%d" % [_recipe_name(recipe_id).to_upper(), quantity]
+	_status.add_theme_color_override("font_color", UITheme.AMBER)
 	_refresh()
 
 
 func _on_failed(recipe_id: StringName, reason: StringName) -> void:
-	_status.text = "Cannot craft %s: %s" % [_recipe_name(recipe_id), reason]
+	_status.text = "CANNOT CRAFT %s: %s" % [_recipe_name(recipe_id).to_upper(), reason]
+	_status.add_theme_color_override("font_color", UITheme.DANGER)
 	_refresh()
 
 

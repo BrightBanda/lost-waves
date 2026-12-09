@@ -6,10 +6,14 @@ root describe the target design:
 - `folder structure.txt` — planned project/folder layout.
 - `LOST WAVES.txt` — technical architecture and implementation plan.
 
+**Start with `PROJECT_STATE.md`** for the current phase, compact roadmap and
+next action instead of re-reading the full plan.
+
 ## Guides
 
 | Doc | Covers |
 |---|---|
+| `PROJECT_STATE.md` | Current phase, compact roadmap, commands, next action |
 | `MOVEMENT.md` | First-person controller, camera, movement tuning and tests |
 | `CORE.md` | `EventBus` / `GameManager` autoloads, session state and pause |
 | `INTERACTION.md` | `Interactable` contract, `InteractionComponent`, test object |
@@ -64,7 +68,8 @@ godot --headless --path . --import
 - Local signals stay on their owner; only cross-cutting events go on
   `EventBus`.
 - Every change gets an entry in `IMPLEMENTATION_LOG.md` and a matching
-  feature-doc update.
+  feature-doc update. Update `PROJECT_STATE.md` when the current phase,
+  status or next action changes.
 
 ## Repository
 

@@ -14,6 +14,7 @@ pickups ask it to add or remove items and never edit slots.
 | `src/gameplay/inventory/inventory_component.gd` | `InventoryComponent` — slots and mutation rules |
 | `src/gameplay/inventory/item_pickup.gd` / `.tscn` | `ItemPickup` interactable |
 | `src/ui/inventory/inventory_ui.gd` / `.tscn` | `InventoryUI` panel |
+| `src/ui/shared/ui_theme.gd` | `UITheme` palette and style helpers for all panels |
 | `src/data/items/*.tres` | Authored item definitions |
 | `src/data/item_database.tres` | The project's item database |
 
@@ -136,12 +137,17 @@ on a `Label3D`.
 
 - Finds the player inventory through the `player_inventory` group.
 - Rebuilds the slot grid on `inventory_changed`.
-- Shows each slot's item name and a `xN` quantity, or `-` when empty.
+- Uses `UITheme` for the shared amber/brown panel, slot and typography
+  styling.
+- Shows a header with the page title and `used / total SLOTS`.
+- Renders each slot as a card with a category colour swatch, slot number, item
+  name and an `xN` quantity. Empty slots keep their number in a dimmed style.
 - Shows `INVENTORY FULL` when the inventory reports no room.
 - Starts visible; press `I` (the `inventory` action) to toggle it.
 - Ignores mouse input so clicks still reach the game.
 
-It never edits slot data.
+Its `get_displayed_item_names()` helper reads the live inventory slots for
+tests. The UI never edits slot data.
 
 ## Worlds
 
