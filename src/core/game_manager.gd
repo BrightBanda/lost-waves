@@ -66,9 +66,12 @@ func resume_game() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
-## Enters the game-over state. Survival systems call this when health reaches 0.
+## Enters the game-over state, freezes the session and releases the mouse so
+## the death screen can be used. `start_game()` is the respawn/resume path.
 func game_over() -> void:
 	set_state(GameState.GAME_OVER)
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 ## Enters the ending state after the final distress transmission.

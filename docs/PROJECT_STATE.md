@@ -4,7 +4,7 @@ Read this first when asked "what's next". It is a short snapshot of the
 roadmap, current state and commands; it does not replace the feature docs or
 `IMPLEMENTATION_LOG.md`.
 
-Last updated: 2026-12-09 (Phase 4 suit and health)
+Last updated: 2026-12-09 (Phase 5 complete)
 
 ## Current status
 
@@ -14,8 +14,8 @@ Last updated: 2026-12-09 (Phase 4 suit and health)
 | 2 — Inventory | Done |
 | 3 — Resource collection and crafting | Done |
 | 4 — Suit and health | Done |
-| 5 — Radio and power | **Next** |
-| 6 — Exploration and radar | Not started |
+| 5 — Radio and power | **Done** |
+| 6 — Exploration and radar | **Next** |
 | 7 — Puzzles and relay restoration | Not started |
 | 8 — Hazards and world content | Not started |
 | 9 — Save/load and ending | Not started |
@@ -24,14 +24,21 @@ Last updated: 2026-12-09 (Phase 4 suit and health)
 
 `SuitComponent` (oxygen, temperature, contamination, integrity), player
 `HealthComponent` wiring, a controlled survival tick, `HelmetHUD`,
-procedural breathing/warning audio, and a `ToxicSpores` test hazard. A fast
-hazard in `test_world.tscn` at `(6, 0, 0)` crosses the warning bands quickly;
-the gameplay hazard is at `(8, 0, -6)` in `game_world.tscn`.
+procedural breathing/warning audio, a paused `DeathScreen` with respawn, and a
+`ToxicSpores` test hazard. A fast hazard in `test_world.tscn` at `(6, 0, 0)`
+crosses the warning bands quickly; the gameplay hazard is at `(8, 0, -6)` in
+`game_world.tscn`.
 
-### Phase 5 preview
+### Phase 5 delivered
 
-Radio stations, towers/power, a station registry and usable signal range. The
-station upgrade should change coverage; keep station ids stable for save/load.
+`RadioNetwork` autoload registry, `RadioStation` with `RadioStationDefinition`
+tuning, `PowerComponent` for generation/storage/consumption, primary tower and
+relay station scenes in `game_world.tscn`. Tower at `(0, 0, -12)` with 50 m base
+range (upgradable to 300 m), relay at `(-15, 0, 10)` with 30 m base range
+(upgradable to 150 m). Solar generator + battery on each station. Stations
+auto-register with network on ready. Signal coverage queries work via
+`RadioNetwork.is_position_covered()` and `get_signal_at()`. Upgrade tiers
+increase range when powered. Save/load support for station state.
 
 ## Roadmap quick reference
 
@@ -59,7 +66,8 @@ station upgrade should change coverage; keep station ids stable for save/load.
 | Suit / health | `src/gameplay/suit/`, `src/gameplay/health/`, `src/data/suit/default_suit.tres` |
 | Hazards | `src/world/hazards/` (`HazardBase`, `ToxicSpores`) |
 | Resources | `src/world/resources/`, `src/data/resources/` |
-| UI | `src/ui/shared/ui_theme.gd`, `src/ui/inventory/`, `src/ui/crafting/`, `src/ui/helmet_hud/` |
+| Radio / Power | `src/world/radio/`, `src/world/power/`, `src/data/radio/`, `src/data/power/` |
+| UI | `src/ui/shared/ui_theme.gd`, `src/ui/inventory/`, `src/ui/crafting/`, `src/ui/helmet_hud/`, `src/ui/death_screen/` |
 | Worlds | `src/levels/game_world.tscn`, `test_world.tscn`, `playground.tscn` |
 
 ## Controls
@@ -72,6 +80,7 @@ station upgrade should change coverage; keep station ids stable for save/load.
 | Inventory | `I` |
 | Crafting panel | `C` |
 | Craft recipe 1–9 | `1`–`9` |
+| Respawn (death screen) | `Enter` / `Space` / `R` or click |
 | Pause / release mouse | `Esc` |
 
 ## Data contracts
@@ -81,6 +90,7 @@ station upgrade should change coverage; keep station ids stable for save/load.
 - Recipe ids: `signal_fuse`, `filter_canister`.
 - Recipes: fuse = 3 scrap + 2 copper; filter = 2 scrap + 1 copper.
 - Hazard id: `toxic_spores` (contamination).
+- Station ids: `primary_tower`, `relay_alpha`.
 - Suit tuning: `src/data/suit/default_suit.tres`.
 - Keep ids stable once saved content exists.
 
@@ -98,6 +108,7 @@ godot --headless --path . res://tools/interaction_test.tscn
 godot --headless --path . res://tools/resource_test.tscn
 godot --headless --path . res://tools/crafting_test.tscn
 godot --headless --path . res://tools/suit_test.tscn
+godot --headless --path . res://tools/radio_test.tscn
 ```
 
 Each prints `... PASSED` and exits non-zero on failure.
@@ -113,6 +124,7 @@ Each prints `... PASSED` and exits non-zero on failure.
 | `RESOURCES.md` | Deposits, yields, cooldown/depletion |
 | `CRAFTING.md` | Recipes, atomic crafting, crafting UI |
 | `SUIT_HEALTH.md` | Suit, health, HUD, audio, hazards |
+| `RADIO_POWER.md` | Radio network, stations, power, signal range |
 | `IMPLEMENTATION_LOG.md` | Chronological change record |
 
 ## Working rules
@@ -126,8 +138,10 @@ Each prints `... PASSED` and exits non-zero on failure.
 
 ## Next actions
 
-1. Phase 5: radio stations, towers/power, station registry and usable signal
-   range. Station upgrades should change coverage.
+1. Phase 6: exploration/discovery grid, map rendering, radar display, scanning
+   rules. Activating a relay reveals new map terrain without automatically
+   identifying every hazard.
 2. Keep the suit consumables (oxygen, decontamination, repair) as a later
    content pass; `filter_canister` is still unused.
-3. Add a death screen/respawn flow when the menu/ending slice exists.
+3. Add checkpoints and save-backed respawns when Phase 9 needs them; the
+   current respawn always returns to the world spawn and keeps the inventory.

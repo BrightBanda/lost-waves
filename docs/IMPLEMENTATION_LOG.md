@@ -345,8 +345,131 @@ entry here (newest last) and update the matching feature doc.
 - The toxic-spore test hazard is intentionally fast so the HUD and audio
   warning bands are reached in about a second; the gameplay hazard uses the
   slower default.
-- Player death ends the session through `GameManager`; there is no respawn or
-  death screen yet.
+- Player death ends the session through `GameManager`; the death screen and
+  respawn flow were added immediately afterwards (next entry).
+
+## 2026-12-09 — Death screen and respawn
+
+### Added
+
+- `src/ui/death_screen/death_screen.gd` / `.tscn` — full-screen `DeathScreen`
+  overlay with a paused session, cause line, focused `RESPAWN` button and
+  `Enter` / `Space` / `R` support. Runs with `PROCESS_MODE_ALWAYS` so it keeps
+  working while the tree is paused.
+- Cause labels from the last `HealthComponent.damaged` source:
+  `OXYGEN DEPLETION`, `THERMAL FAILURE`, `TOXIC EXPOSURE` or `VITAL FAILURE`.
+- `Player.respawn()` — restores the spawn transform captured on ready, clears
+  velocity/movement state, resets the state machine, health and suit, and
+  resets the camera view. Inventory is kept.
+- `FirstPersonCamera.reset_view()` — clears pitch and head bob for respawn.
+
+### Changed
+
+- `src/core/game_manager.gd` — `game_over()` now enters `GAME_OVER`, pauses the
+  tree and releases the mouse. `start_game()` remains the respawn/resume path.
+- `src/player/player.gd` — captures the initial transform and implements
+  `respawn()`.
+- `src/levels/test_world.tscn`, `game_world.tscn` — added the `DeathScreen`.
+- `tools/core_test.gd` — checks that `game_over()` pauses and `start_game()`
+  unpauses.
+- `tools/suit_test.gd` — checks that death shows the screen, reports the
+  cause, pauses, then respawns with full health/suit at the spawn point.
+- `docs/SUIT_HEALTH.md`, `docs/CORE.md`, `docs/README.md`,
+  `docs/PROJECT_STATE.md` — document the death/respawn flow.
+
+### Verification
+
+- `godot --headless --path . --import` — registered `DeathScreen`.
+- `godot --headless --path . --quit-after 120` — no script/parse errors.
+- Rendered a temporary death-screen preview with a toxic-exposure cause and
+  inspected the overlay; the preview scene was deleted afterwards.
+- `core_test.tscn` — PASSED.
+- `suit_test.tscn` — PASSED, including death-screen visibility, cause text,
+  pause state, respawn health/oxygen/contamination and spawn position.
+- `inventory`, `pickup`, `smoke`, `movement`, `interaction`, `resource`,
+  `crafting` — PASSED.
+
+### Notes
+
+- Respawn keeps the inventory and returns to one spawn point per world. Staged
+  checkpoints and save-backed respawns are later work.
+- The death screen is scene-owned like the HUD; no new autoload was added.
+- `GameManager.game_over()` now owns the death pause and mouse release, keeping
+  session-level pause behavior in one place.
 
 
+## 2026-12-09 — Phase 5: radio and power
+
+### Added
+
+- `src/world/radio/radio_network.gd` — `RadioNetwork` autoload. Registry of
+  stations by stable ID, coverage queries (`is_position_covered`,
+  `get_signal_at`, `get_covering_stations`), status/range change signals,
+  save/load.
+- `src/world/radio/radio_station_definition.gd` — `RadioStationDefinition`
+  tuning resource: station_id, base/max range, base/max power cost, primary
+  flag, upgrade tiers with range/power_cost per tier.
+- `src/world/radio/radio_station.gd` / `.tscn` — `RadioStation` scene node.
+  Wires a `PowerComponent`, tracks operational state based on power, computes
+  current range from tier + power, emits signals on activation/deactivation/
+  range/upgrade changes, auto-registers/unregisters with `RadioNetwork`.
+- `src/world/radio/relay_station.tscn` — Relay station variant with dish
+  mesh, smaller solar panel, same script.
+- `src/world/power/power_component.gd` — `PowerComponent` node. Generation,
+  storage capacity, consumption, generator/consumer/battery flags, controlled
+  `advance(delta)` tick, `add_energy`/`remove_energy`, fill ratio, save/load.
+- `src/data/radio/primary_tower.tres` — Primary tower definition (50–300 m,
+  20–100 W, 3 upgrade tiers).
+- `src/data/radio/relay_station.tres` — Relay station definition (30–150 m,
+  10–40 W, 3 upgrade tiers).
+- `src/data/power/solar_generator.tres`, `station_battery.tres` — Power
+  presets.
+- `src/world/power/power_generator.tscn` — Standalone generator scene.
+- `tools/radio_test.gd` / `.tscn` — Headless test: network autoload, station
+  registration, definitions, signal coverage, power tick, upgrade range change.
+- `docs/RADIO_POWER.md` — Architecture, API, tuning, scenes, signals, save/load.
+
+### Changed (HUD integration)
+
+- `src/ui/helmet_hud/helmet_hud.gd` — Added SIGNAL row, signal strength
+  percentage, station ID display, SIGNAL WEAK/LOST warnings in status line.
+  Binds to `RadioNetworkSystem` and player group in `_bind()`.
+- `src/levels/test_world.tscn` — Added `PrimaryTower` so suit tests have signal
+  coverage for HUD nominal checks.
+
+### Changed
+
+- `project.godot` — Added `RadioNetworkSystem` autoload.
+- `src/levels/game_world.tscn` — Added `PrimaryTower` at `(0, 0, -12)` with
+  `primary_tower.tres`, `RelayStationAlpha` at `(-15, 0, 10)` with
+  `relay_station.tres`.
+- `docs/README.md` — Added `RADIO_POWER.md` to doc index.
+- `docs/PROJECT_STATE.md` — Phase 5 marked done, Phase 6 next, systems table
+  updated, data contracts, test commands, docs index updated.
+
+### Verification
+
+- `godot --headless --path . --import` — registered new global classes.
+- `godot --headless --path . --quit-after 120` — no script/parse errors.
+- All existing tests pass: core, smoke, movement, interaction, inventory,
+  pickup, resource, crafting, suit.
+- `radio_test.tscn` — PASSED: autoload exists, both stations register,
+  definitions correct, signal covers player spawn, power advances, upgrade
+  increases range.
+
+### Notes
+
+- Stations are scene-owned; no new autoload for stations themselves.
+  `RadioNetwork` is the only new autoload.
+- `RadioStation` auto-registers in `_ready()` and unregisters in `_exit_tree()`
+  via the `RadioNetworkSystem` autoload reference.
+- Power simulation runs on `PowerComponent.advance(delta)` called from
+  `RadioStation._physics_process`.
+- Upgrade tiers only increase range when the station has sufficient stored
+  energy for that tier's `power_cost`.
+- `filter_canister` remains unused; suit consumables deferred to later pass.
+- Signal model is simple radius falloff; terrain occlusion and interference
+  are Phase 6+ work.
+- Stable `station_id` on `RadioStationDefinition` enables save/load and
+  network registry without fragile node paths.
 

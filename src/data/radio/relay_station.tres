@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="RadioStationDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/radio/radio_station_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+station_id = &"relay_alpha"
+display_name = "Relay Station Alpha"
+description = "A secondary relay station. Repairing it extends the signal network."
+base_range = 30.0
+max_range = 150.0
+base_power_cost = 10.0
+max_power_cost = 40.0
+is_primary = false
+upgrade_tiers = [
+  {
+    "name": "Basic Activation",
+    "range": 60.0,
+    "power_cost": 15.0,
+    "description": "Restore basic relay functionality."
+  },
+  {
+    "name": "Extended Antenna",
+    "range": 100.0,
+    "power_cost": 25.0,
+    "description": "Deploy extended antenna for wider coverage."
+  },
+  {
+    "name": "High-Gain Array",
+    "range": 150.0,
+    "power_cost": 40.0,
+    "description": "Install high-gain antenna array for maximum relay range."
+  }
+]
+

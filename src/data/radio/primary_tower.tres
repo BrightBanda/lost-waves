@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="RadioStationDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/radio/radio_station_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+station_id = &"primary_tower"
+display_name = "Primary Tower"
+description = "The main radio tower at the crash site. Restoring it establishes the initial signal network."
+base_range = 50.0
+max_range = 300.0
+base_power_cost = 20.0
+max_power_cost = 100.0
+is_primary = true
+upgrade_tiers = [
+  {
+    "name": "Basic Repair",
+    "range": 100.0,
+    "power_cost": 30.0,
+    "description": "Repair the antenna array for extended range."
+  },
+  {
+    "name": "Signal Amplifier",
+    "range": 200.0,
+    "power_cost": 60.0,
+    "description": "Install a signal amplifier to reach further."
+  },
+  {
+    "name": "Long-Range Array",
+    "range": 300.0,
+    "power_cost": 100.0,
+    "description": "Deploy the long-range antenna array for maximum coverage."
+  }
+]
+

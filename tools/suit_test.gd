@@ -14,6 +14,7 @@ const SAFE_POS := Vector3(0.0, 0.1, 0.0)
 var _level: Node3D
 var _player: Player
 var _hud: HelmetHUD
+var _death_screen: DeathScreen
 var _hazard: HazardBase
 var _stage: int = 0
 var _wait: int = SETTLE_FRAMES
@@ -34,9 +35,10 @@ func _ready() -> void:
 	add_child(_level)
 	_player = _level.get_node_or_null("Player") as Player
 	_hud = _level.get_node_or_null("HelmetHUD") as HelmetHUD
+	_death_screen = _level.get_node_or_null("DeathScreen") as DeathScreen
 	_hazard = _level.get_node_or_null("ToxicSpores") as HazardBase
-	if _player == null or _hud == null or _hazard == null:
-		_fail("test world is missing the Player, HelmetHUD or ToxicSpores")
+	if _player == null or _hud == null or _death_screen == null or _hazard == null:
+		_fail("test world is missing the Player, HelmetHUD, DeathScreen or ToxicSpores")
 		_finish()
 		return
 	EventBus.player_died.connect(_on_player_died)
@@ -181,6 +183,7 @@ func _stage_ready() -> void:
 	_check(_hazard.effect == HazardBase.Effect.CONTAMINATION, "test hazard contaminates")
 	_check(_hazard.rate_per_second >= 100.0, "test hazard contaminates quickly")
 	_check(is_zero_approx(_player.suit.contamination), "player suit starts clean")
+	_check(not _death_screen.visible, "death screen starts hidden")
 
 	_player.global_position = HAZARD_POS
 	_player.velocity = Vector3.ZERO
@@ -218,15 +221,33 @@ func _stage_cleared() -> void:
 	_check(_hud.get_status_text() == "SYSTEMS NOMINAL", "the HUD returns to nominal")
 	_check(not _player.audio.is_warning_active(), "audio warning stops")
 
+	# Move away from the spawn before dying so respawn is observable.
+	_player.global_position = Vector3(2.0, 0.1, 2.0)
+	_player.velocity = Vector3.ZERO
 	_player.health.apply_damage(999.0, &"test")
 	_check(_player.health.is_dead, "lethal damage kills the player")
 	_check(_player_died_events == 1, "player death is announced on EventBus")
+	_check(_death_screen.visible, "death screen appears")
+	_check(_death_screen.player == _player, "death screen binds to the player")
 	_check(
-		GameManager.state == GameManager.GameState.GAME_OVER,
-		"player death enters the game-over state"
+		_death_screen.get_cause_text().contains("VITAL FAILURE"),
+		"death screen reports the cause"
 	)
-	GameManager.set_state(GameManager.GameState.PLAYING)
-	_player.health.reset()
+	_check(GameManager.state == GameManager.GameState.GAME_OVER, "death enters game-over")
+	_check(get_tree().paused, "death pauses the session")
+
+	_death_screen.respawn()
+	_check(not _death_screen.visible, "respawn hides the death screen")
+	_check(not get_tree().paused, "respawn unpauses the session")
+	_check(GameManager.state == GameManager.GameState.PLAYING, "respawn returns to playing")
+	_check(not _player.health.is_dead, "respawn revives the player")
+	_check(is_equal_approx(_player.health.health, 100.0), "respawn restores health")
+	_check(is_equal_approx(_player.suit.oxygen, 180.0), "respawn restores oxygen")
+	_check(is_zero_approx(_player.suit.contamination), "respawn clears contamination")
+	_check(
+		_player.global_position.distance_to(Vector3(0.0, 0.1, 0.0)) < 0.05,
+		"respawn returns the player to the spawn point"
+	)
 	_finish()
 
 

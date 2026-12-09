@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="CraftingRecipe" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3 uid="uid://c7sn4c8lg4wrd"]
 
-[ext_resource type="Script" path="res://src/gameplay/crafting/crafting_recipe.gd" id="1"]
-[ext_resource type="Script" path="res://src/gameplay/crafting/recipe_ingredient.gd" id="2"]
+[ext_resource type="Script" uid="uid://clihrxxhxyma4" path="res://src/gameplay/crafting/crafting_recipe.gd" id="1"]
+[ext_resource type="Script" uid="uid://lfgefqgv1wn7" path="res://src/gameplay/crafting/recipe_ingredient.gd" id="2"]
 [ext_resource type="Resource" path="res://src/data/items/filter_canister.tres" id="3"]
 
 [sub_resource type="Resource" id="scrap"]
@@ -12,7 +12,6 @@ quantity = 2
 [sub_resource type="Resource" id="copper"]
 script = ExtResource("2")
 item_id = &"copper_wire"
-quantity = 1
 
 [resource]
 script = ExtResource("1")
@@ -21,4 +20,3 @@ display_name = "Filter Canister"
 description = "A basic air filter assembled from scrap and wire."
 ingredients = [SubResource("scrap"), SubResource("copper")]
 output_item = ExtResource("3")
-output_quantity = 1

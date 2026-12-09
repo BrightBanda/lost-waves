@@ -19,6 +19,19 @@ config/icon="res://icon.svg"
 
 EventBus="*res://src/core/event_bus.gd"
 GameManager="*res://src/core/game_manager.gd"
+RadioNetworkSystem="*res://src/world/radio/radio_network.gd"
+MCPGameBridge="res://addons/godot_mcp/game_bridge/mcp_game_bridge.gd"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/godot_mcp/plugin.cfg")
+
+[godot_mcp]
+
+bind_mode=0
+custom_bind_ip=""
+port_override_enabled=false
+port_override=6550
 
 [input]
 

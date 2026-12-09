@@ -28,6 +28,7 @@ damage source is visible in the health signals.
 | `src/world/hazards/hazard_base.gd` | `HazardBase` trigger volume |
 | `src/world/hazards/toxic_spores.gd` / `.tscn` | `ToxicSpores` contamination hazard |
 | `src/ui/helmet_hud/helmet_hud.gd` / `.tscn` | `HelmetHUD` telemetry panel |
+| `src/ui/death_screen/death_screen.gd` / `.tscn` | `DeathScreen` overlay and respawn |
 | `src/player/player_audio_component.gd` | `PlayerAudioComponent` procedural audio |
 | `src/player/player.tscn` / `player.gd` | Component wiring and death path |
 | `src/levels/test_world.tscn` | Fast test hazard at `(6, 0, 0)` |
@@ -143,8 +144,42 @@ path until save/load exists.
 `Player._ready()` connects `HealthComponent.died`; `_on_died()` emits
 `EventBus.player_died(self)` and calls `GameManager.game_over()`.
 
+`GameManager.game_over()` enters `GAME_OVER`, pauses the tree and releases the
+mouse. `GameManager.start_game()` is the resume path after respawning.
+
 The suit's `definition` and `health` are wired in the scene, not searched for at
 runtime.
+
+## Death screen and respawn
+
+`DeathScreen` is added to both worlds. It runs with `PROCESS_MODE_ALWAYS`, so it
+keeps receiving GUI input while the rest of the tree is paused.
+
+Flow:
+
+1. Health reaches zero and emits `died`.
+2. `Player._on_died()` emits `EventBus.player_died`.
+3. `DeathScreen` shows, records the cause from the last
+   `HealthComponent.damaged` source and focuses the respawn button.
+4. `GameManager.game_over()` pauses the tree and releases the mouse.
+5. The player clicks `RESPAWN`, presses `Enter`/`Space` on the focused button,
+   or presses `R`.
+6. `Player.respawn()` restores the spawn transform captured on ready, clears
+   movement state, resets health and suit, and resets the camera view.
+7. `GameManager.start_game()` unpauses the tree, returns to `PLAYING` and
+   captures the mouse again.
+
+Cause labels:
+
+| Source | Label |
+|---|---|
+| `suffocation` | `OXYGEN DEPLETION` |
+| `heat` | `THERMAL FAILURE` |
+| `contamination` | `TOXIC EXPOSURE` |
+| anything else | `VITAL FAILURE` |
+
+Respawn keeps the inventory. There is one spawn point per world for now (the
+player's initial transform); checkpoints and save-backed respawns come later.
 
 ## HelmetHUD
 
@@ -218,6 +253,8 @@ The test covers:
   decontamination.
 - Lethal damage entering `GameManager.GAME_OVER` and emitting
   `EventBus.player_died`.
+- The death screen showing the cause, pausing, and respawning with full
+  health/suit at the spawn point.
 
 ## Tuning notes
 
@@ -228,5 +265,6 @@ The test covers:
   content pass.
 - The HUD and panels start visible for testability. A settings pass can hide
   them behind key toggles later.
-- Player death currently ends the session state; there is no respawn or death
-  screen yet.
+- Player death freezes the session and opens the death screen. Respawn restores
+  health and suit at the world spawn; inventory is kept. Checkpoints, death
+  penalties and save-backed respawns are later work.

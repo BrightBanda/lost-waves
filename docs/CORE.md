@@ -42,10 +42,10 @@ The project has no menu scene yet, so the game starts in `PLAYING`.
 | `state` | Current `GameState` |
 | `previous_state` | State before the last change |
 | `set_state(new_state)` | Changes state and emits `EventBus.game_state_changed` |
-| `start_game()` | Unpauses, enters `PLAYING`, captures the mouse |
+| `start_game()` | Unpauses, enters `PLAYING`, captures the mouse; also the respawn path |
 | `pause_game()` | From `PLAYING`: enters `PAUSED`, pauses the tree, releases the mouse |
 | `resume_game()` | From `PAUSED`: enters `PLAYING`, unpauses, captures the mouse |
-| `game_over()` | Enters `GAME_OVER` |
+| `game_over()` | Enters `GAME_OVER`, pauses the tree and releases the mouse |
 | `play_ending()` | Enters `ENDING` |
 | `is_playing()` / `is_paused()` | Convenience checks |
 
@@ -61,6 +61,13 @@ action) toggles pause:
 The camera no longer handles pause; it only re-captures the mouse when the
 player clicks back into the view. This keeps session-level concerns in one
 place.
+
+### Death and respawn
+
+`GameManager.game_over()` freezes the session and releases the mouse. The
+`DeathScreen` UI runs with `PROCESS_MODE_ALWAYS`, shows over the frozen game and
+calls `GameManager.start_game()` when the player respawns. `start_game()`
+unpauses the tree, enters `PLAYING` and captures the mouse.
 
 ## EventBus
 

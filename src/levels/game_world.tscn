@@ -1,7 +1,7 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene format=3 uid="uid://dhgimi1won4ug"]
 
 [ext_resource type="PackedScene" path="res://src/player/player.tscn" id="1"]
-[ext_resource type="Script" path="res://src/gameplay/interaction/simple_interactable.gd" id="2"]
+[ext_resource type="Script" uid="uid://bnuhudbje0g64" path="res://src/gameplay/interaction/simple_interactable.gd" id="2"]
 [ext_resource type="PackedScene" path="res://src/gameplay/inventory/item_pickup.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://src/ui/inventory/inventory_ui.tscn" id="4"]
 [ext_resource type="Resource" path="res://src/data/items/scrap_metal.tres" id="5"]
@@ -13,6 +13,11 @@
 [ext_resource type="Resource" path="res://src/data/resources/copper_deposit.tres" id="11"]
 [ext_resource type="PackedScene" path="res://src/ui/helmet_hud/helmet_hud.tscn" id="12"]
 [ext_resource type="PackedScene" path="res://src/world/hazards/toxic_spores.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://src/ui/death_screen/death_screen.tscn" id="14"]
+[ext_resource type="PackedScene" path="res://src/world/radio/radio_station.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://src/world/radio/relay_station.tscn" id="16"]
+[ext_resource type="Resource" path="res://src/data/radio/primary_tower.tres" id="17"]
+[ext_resource type="Resource" path="res://src/data/radio/relay_station.tres" id="18"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -34,98 +39,110 @@ roughness = 0.85
 albedo_color = Color(0.62, 0.44, 0.3, 1)
 roughness = 0.8
 
+[sub_resource type="BoxShape3D" id="console_shape"]
+size = Vector3(1.2, 2, 0.8)
+
 [sub_resource type="StandardMaterial3D" id="console_mat"]
 albedo_color = Color(0.34, 0.3, 0.22, 1)
 metallic = 0.4
 roughness = 0.55
 
-[sub_resource type="BoxShape3D" id="console_shape"]
-size = Vector3(1.2, 2, 0.8)
-
 [sub_resource type="BoxMesh" id="console_mesh"]
 material = SubResource("console_mat")
 size = Vector3(1.2, 2, 0.8)
 
-[node name="GameWorld" type="Node3D"]
+[node name="GameWorld" type="Node3D" unique_id=484648538]
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=169675137]
 environment = SubResource("env")
 
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1479227547]
 transform = Transform3D(-0.866, -0.433, 0.25, 0, 0.5, 0.866, -0.5, 0.75, -0.433, 0, 10, 0)
 shadow_enabled = true
 
-[node name="Geometry" type="Node3D" parent="."]
+[node name="Geometry" type="Node3D" parent="." unique_id=614278803]
 
-[node name="Ground" type="CSGBox3D" parent="Geometry"]
+[node name="Ground" type="CSGBox3D" parent="Geometry" unique_id=970705238]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)
 use_collision = true
 size = Vector3(30, 0.5, 30)
 material = SubResource("floor_mat")
 
-[node name="WallNorth" type="CSGBox3D" parent="Geometry"]
+[node name="WallNorth" type="CSGBox3D" parent="Geometry" unique_id=1757025712]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -15.25)
 use_collision = true
 size = Vector3(30, 3, 0.5)
 material = SubResource("wall_mat")
 
-[node name="CrateA" type="CSGBox3D" parent="Geometry"]
+[node name="CrateA" type="CSGBox3D" parent="Geometry" unique_id=1616791442]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0.75, -4)
 use_collision = true
 size = Vector3(1.5, 1.5, 1.5)
 material = SubResource("block_mat")
 
-[node name="CrateB" type="CSGBox3D" parent="Geometry"]
+[node name="CrateB" type="CSGBox3D" parent="Geometry" unique_id=891353021]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0.5, -6)
 use_collision = true
-size = Vector3(1, 1, 1)
 material = SubResource("block_mat")
 
-[node name="SignalConsole" type="Node3D" parent="."]
+[node name="SignalConsole" type="Node3D" parent="." unique_id=2044020619]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3)
 script = ExtResource("2")
 prompt = "Use the signal console"
 
-[node name="StaticBody3D" type="StaticBody3D" parent="SignalConsole"]
+[node name="StaticBody3D" type="StaticBody3D" parent="SignalConsole" unique_id=465345139]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="SignalConsole/StaticBody3D"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SignalConsole/StaticBody3D" unique_id=2036056658]
 shape = SubResource("console_shape")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="SignalConsole/StaticBody3D"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="SignalConsole/StaticBody3D" unique_id=3319021]
 mesh = SubResource("console_mesh")
 
-[node name="ScrapPickup" parent="." instance=ExtResource("3")]
+[node name="ScrapPickup" parent="." unique_id=1081210235 instance=ExtResource("3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 2)
 item = ExtResource("5")
 quantity = 5
 
-[node name="CopperPickup" parent="." instance=ExtResource("3")]
+[node name="CopperPickup" parent="." unique_id=981146928 instance=ExtResource("3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 2)
 item = ExtResource("6")
 quantity = 3
 
-[node name="FilterPickup" parent="." instance=ExtResource("3")]
+[node name="FilterPickup" parent="." unique_id=2094005 instance=ExtResource("3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, -0.5)
 item = ExtResource("7")
-quantity = 1
 
-[node name="ScrapDeposit" parent="." instance=ExtResource("8")]
+[node name="ScrapDeposit" parent="." unique_id=741030439 instance=ExtResource("8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -6)
 definition = ExtResource("10")
 
-[node name="CopperDeposit" parent="." instance=ExtResource("8")]
+[node name="CopperDeposit" parent="." unique_id=512359310 instance=ExtResource("8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, -6)
 definition = ExtResource("11")
 
-[node name="Player" parent="." instance=ExtResource("1")]
+[node name="PrimaryTower" parent="." unique_id=1278618855 instance=ExtResource("15")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -12)
+definition = ExtResource("17")
+
+[node name="RelayStationAlpha" parent="." unique_id=987654321 instance=ExtResource("16")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, 10)
+definition = ExtResource("18")
+
+[node name="Player" parent="." unique_id=1460262725 instance=ExtResource("1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 4)
 
-[node name="InventoryUI" parent="." instance=ExtResource("4")]
+[node name="InventoryUI" parent="." unique_id=1315218366 instance=ExtResource("4")]
+layout_mode = 3
 
-[node name="CraftingUI" parent="." instance=ExtResource("9")]
+[node name="CraftingUI" parent="." unique_id=1891472027 instance=ExtResource("9")]
+layout_mode = 3
 
-[node name="ToxicSpores" parent="." instance=ExtResource("13")]
+[node name="ToxicSpores" parent="." unique_id=1320187372 instance=ExtResource("13")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -6)
 
-[node name="HelmetHUD" parent="." instance=ExtResource("12")]
+[node name="HelmetHUD" parent="." unique_id=1621304141 instance=ExtResource("12")]
+layout_mode = 3
+
+[node name="DeathScreen" parent="." unique_id=1500718629 instance=ExtResource("14")]
+layout_mode = 3

@@ -116,6 +116,16 @@ func set_sprinting(value: bool) -> void:
 	_sprinting = value
 
 
+## Resets pitch, eye height and head bob, e.g. after a respawn.
+func reset_view() -> void:
+	_pitch = 0.0
+	rotation.x = 0.0
+	_bob_phase = 0.0
+	_bob_weight = 0.0
+	_eye_height = crouch_eye_height if _crouched else stand_eye_height
+	position = Vector3(0.0, _eye_height, 0.0)
+
+
 func get_pitch_degrees() -> float:
 	return rad_to_deg(_pitch)
 

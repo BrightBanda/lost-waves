@@ -1,0 +1,97 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/world/radio/radio_station.gd" id="1"]
+[ext_resource type="Script" path="res://src/world/power/power_component.gd" id="2"]
+
+[sub_resource type="StandardMaterial3D" id="relay_mat"]
+albedo_color = Color(0.4, 0.35, 0.3, 1)
+metallic = 0.4
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="dish_mat"]
+albedo_color = Color(0.55, 0.5, 0.45, 1)
+metallic = 0.7
+roughness = 0.4
+
+[sub_resource type="StandardMaterial3D" id="panel_mat"]
+albedo_color = Color(0.15, 0.15, 0.2, 1)
+metallic = 0.2
+roughness = 0.8
+
+[sub_resource type="CylinderMesh" id="relay_base_mesh"]
+height = 0.8
+top_radius = 0.8
+bottom_radius = 1.0
+material = SubResource("relay_mat")
+
+[sub_resource type="CylinderMesh" id="relay_pole_mesh"]
+height = 4.0
+top_radius = 0.15
+bottom_radius = 0.25
+material = SubResource("relay_mat")
+
+[sub_resource type="CylinderMesh" id="dish_mesh"]
+height = 0.1
+top_radius = 1.5
+bottom_radius = 1.5
+material = SubResource("dish_mat")
+
+[sub_resource type="BoxMesh" id="solar_panel_small_mesh"]
+size = Vector3(1.5, 0.1, 1.0)
+material = SubResource("panel_mat")
+
+[sub_resource type="BoxMesh" id="battery_box_mesh"]
+size = Vector3(0.6, 0.5, 0.4)
+material = SubResource("panel_mat")
+
+[sub_resource type="CylinderShape3D" id="relay_collision_shape"]
+height = 5.0
+radius = 1.0
+
+[sub_resource type="SphereShape3D" id="interaction_shape"]
+radius = 2.0
+
+[node name="RelayStation" type="Node3D"]
+script = ExtResource("1")
+power_path = NodePath("PowerSystem")
+
+[node name="PowerSystem" type="Node" parent="."]
+script = ExtResource("2")
+generation_rate = 10.0
+max_capacity = 1000.0
+stored_energy = 50.0
+is_generator = true
+is_battery = true
+
+[node name="RelayBase" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+mesh = SubResource("relay_base_mesh")
+
+[node name="RelayPole" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.8, 0)
+mesh = SubResource("relay_pole_mesh")
+
+[node name="Dish" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.2, 0)
+mesh = SubResource("dish_mesh")
+
+[node name="SolarPanel" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 1.5, 1.5)
+mesh = SubResource("solar_panel_small_mesh")
+
+[node name="BatteryBox" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 1.0, -1.5)
+mesh = SubResource("battery_box_mesh")
+
+[node name="Collision" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
+
+[node name="RelayCollision" type="CollisionShape3D" parent="Collision"]
+shape = SubResource("relay_collision_shape")
+
+[node name="InteractionArea" type="Area3D" parent="Collision"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="InteractionShape" type="CollisionShape3D" parent="InteractionArea"]
+shape = SubResource("interaction_shape")
+

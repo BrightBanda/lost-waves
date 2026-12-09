@@ -31,9 +31,11 @@ func _run() -> void:
 
 	GameManager.game_over()
 	_check(GameManager.state == GameManager.GameState.GAME_OVER, "game_over() enters GAME_OVER")
+	_check(get_tree().paused, "game_over() freezes the tree")
 
 	GameManager.start_game()
 	_check(GameManager.state == GameManager.GameState.PLAYING, "start_game() enters PLAYING")
+	_check(not get_tree().paused, "start_game() unfreezes the tree")
 
 	_check(EventBus.has_signal("relay_activated"), "EventBus has relay_activated")
 	_check(EventBus.has_signal("puzzle_completed"), "EventBus has puzzle_completed")

@@ -12,6 +12,8 @@ var suit: SuitComponent
 var health: HealthComponent
 
 var _rows: Dictionary = {}
+var _radio_network
+var _player: Player
 
 @onready var _panel: PanelContainer = $Panel
 @onready var _title: Label = $Panel/Margin/VBox/Header/Title
@@ -59,6 +61,7 @@ func _build_rows() -> void:
 	_add_row("contamination", "CONTAM", 100.0)
 	_add_row("integrity", "INTEGRITY", 100.0)
 	_add_row("health", "HEALTH", 100.0)
+	_add_row("signal", "SIGNAL", 100.0)
 
 
 func _add_row(key: String, label_text: String, maximum: float) -> void:
@@ -114,6 +117,13 @@ func _bind() -> void:
 			if not health.died.is_connected(_refresh):
 				health.died.connect(_refresh)
 
+	# Radio network and player for signal
+	if _radio_network == null:
+		_radio_network = RadioNetworkSystem
+	var player_node := get_tree().get_first_node_in_group("players")
+	if player_node is Player:
+		_player = player_node
+
 	_refresh()
 
 
@@ -158,6 +168,17 @@ func _refresh() -> void:
 			_health_severity()
 		)
 
+	# Signal strength
+	if _radio_network != null and _player != null:
+		var signal_dict = _radio_network.get_signal_at(_player.global_position)
+		var strength = signal_dict.strength
+		var strength_pct = roundi(strength * 100.0)
+		var station_id = signal_dict.station_id
+		var text = "%d%%" % strength_pct
+		if station_id != "":
+			text += "  %s" % station_id
+		_set_row("signal", strength * 100.0, 100.0, text, _signal_severity(strength))
+
 	_update_status()
 
 
@@ -201,6 +222,17 @@ func _update_status() -> void:
 			worst = 2
 		elif health.health <= health.max_health * 0.5:
 			warnings.append("HEALTH LOW")
+			worst = maxi(worst, 1)
+
+	# Signal warnings
+	if _radio_network != null and _player != null:
+		var signal_dict = _radio_network.get_signal_at(_player.global_position)
+		var strength = signal_dict.strength
+		if strength <= 0.0:
+			warnings.append("SIGNAL LOST")
+			worst = 2
+		elif strength < 0.3:
+			warnings.append("SIGNAL WEAK")
 			worst = maxi(worst, 1)
 
 	if warnings.is_empty():
@@ -259,6 +291,14 @@ func _health_severity() -> int:
 	if health.health <= health.max_health * 0.5:
 		return 1
 	return 0
+
+
+func _signal_severity(strength: float) -> int:
+	if strength <= 0.0:
+		return 2  # No signal
+	if strength < 0.3:
+		return 1  # Weak signal
+	return 0  # Good signal
 
 
 func _severity_color(severity: int) -> Color:

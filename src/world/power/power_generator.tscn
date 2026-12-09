@@ -1,0 +1,51 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/world/power/power_component.gd" id="1"]
+[ext_resource type="Resource" path="res://src/data/power/solar_generator.tres" id="2"]
+[ext_resource type="Resource" path="res://src/data/power/station_battery.tres" id="3"]
+
+[sub_resource type="StandardMaterial3D" id="gen_mat"]
+albedo_color = Color(0.3, 0.35, 0.4, 1)
+metallic = 0.3
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="panel_mat"]
+albedo_color = Color(0.1, 0.15, 0.25, 1)
+metallic = 0.1
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="generator_body_mesh"]
+size = Vector3(1.5, 1.0, 1.0)
+material = SubResource("gen_mat")
+
+[sub_resource type="BoxMesh" id="panel_mesh"]
+size = Vector3(2.0, 0.1, 1.5)
+material = SubResource("panel_mat")
+
+[sub_resource type="BoxShape3D" id="gen_collision_shape"]
+size = Vector3(1.5, 1.0, 1.0)
+
+[node name="PowerGenerator" type="Node3D"]
+
+[node name="PowerSystem" type="Node" parent="."]
+script = ExtResource("1")
+generation_rate = 25.0
+max_capacity = 500.0
+stored_energy = 0.0
+is_generator = true
+is_battery = true
+
+[node name="GeneratorBody" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+mesh = SubResource("generator_body_mesh")
+
+[node name="SolarPanel" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+mesh = SubResource("panel_mesh")
+
+[node name="Collision" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+
+[node name="GenCollision" type="CollisionShape3D" parent="Collision"]
+shape = SubResource("gen_collision_shape")
+

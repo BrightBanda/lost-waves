@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PowerComponent" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/power/power_component.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+generation_rate = 0.0
+max_capacity = 2000.0
+stored_energy = 500.0
+consumption_rate = 0.0
+is_generator = false
+is_consumer = false
+is_battery = true
+min_operating_energy = 0.0
+

@@ -26,9 +26,12 @@ var coyote_left: float = 0.0
 var jump_buffer_left: float = 0.0
 
 var _capsule: CapsuleShape3D
+var _spawn_transform: Transform3D
 
 
 func _ready() -> void:
+	_spawn_transform = global_transform
+
 	if health != null and not health.died.is_connected(_on_died):
 		health.died.connect(_on_died)
 
@@ -172,3 +175,27 @@ func _update_sprint() -> void:
 func _on_died() -> void:
 	EventBus.player_died.emit(self)
 	GameManager.game_over()
+
+
+## Returns to the spawn captured on ready, restores health and suit, and clears
+## movement state. Inventory is intentionally kept.
+func respawn() -> void:
+	global_transform = _spawn_transform
+	velocity = Vector3.ZERO
+	is_crouched = false
+	is_sprinting = false
+	coyote_left = 0.0
+	jump_buffer_left = 0.0
+
+	if data != null:
+		_apply_stance_collision(data.stand_height)
+	if state_machine != null and state_machine.states.has("idle"):
+		state_machine.transition_to("idle")
+	if health != null:
+		health.reset()
+	if suit != null:
+		suit.reset()
+	if camera != null:
+		camera.set_crouched(false)
+		camera.set_sprinting(false)
+		camera.reset_view()
