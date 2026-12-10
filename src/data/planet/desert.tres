@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PlanetBiome" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/world/planet/planet_biome.gd" id="1"]
+[ext_resource type="Resource" path="res://src/data/planet/desert_material.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"desert"
+display_name = "Desert"
+description = "Warm, dry lowlands with sand and fractured bedrock."
+priority = 80
+elevation_min = -0.3
+elevation_max = 0.42
+temperature_min = 0.42
+temperature_max = 1.0
+moisture_min = 0.0
+moisture_max = 0.42
+terrain_material = ExtResource("2")
+spawn_tags = PackedStringArray("dry", "warm", "open")
+landmark_density = 0.7
+resource_density = 0.9
+decoration_density = 0.5

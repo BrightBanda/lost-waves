@@ -58,6 +58,22 @@ extends Resource
 ## Relative contribution of fine surface detail.
 @export_range(0.0, 1.0, 0.01) var detail_weight: float = 0.15
 
+@export_group("Biomes")
+## Frequency of the temperature variation field in direction space.
+@export var temperature_frequency: float = 0.9
+@export_range(1, 8, 1) var temperature_octaves: int = 3
+## How much temperature noise can shift the latitude baseline.
+@export_range(0.0, 1.0, 0.01) var temperature_noise_strength: float = 0.15
+## Frequency of the moisture variation field in direction space.
+@export var moisture_frequency: float = 1.1
+@export_range(1, 8, 1) var moisture_octaves: int = 3
+## How much moisture noise moves around the neutral 0.5 value.
+@export_range(0.0, 1.0, 0.01) var moisture_noise_strength: float = 0.5
+## Temperature drop from equator (0) to pole (1).
+@export_range(0.0, 2.0, 0.01) var latitude_temperature_falloff: float = 1.15
+## Extra temperature drop at the highest terrain relative to sea level.
+@export_range(0.0, 1.0, 0.01) var altitude_temperature_falloff: float = 0.35
+
 ## Resolution of the sampled chunk grid across one whole cube face.
 func chunked_face_resolution() -> int:
 	return maxi(chunks_per_face, 1) * maxi(chunk_resolution, 1)
@@ -85,6 +101,14 @@ func fingerprint() -> String:
 		detail_frequency,
 		detail_octaves,
 		detail_weight,
+		temperature_frequency,
+		temperature_octaves,
+		temperature_noise_strength,
+		moisture_frequency,
+		moisture_octaves,
+		moisture_noise_strength,
+		latitude_temperature_falloff,
+		altitude_temperature_falloff,
 	]
 	var text := ""
 	for part in parts:

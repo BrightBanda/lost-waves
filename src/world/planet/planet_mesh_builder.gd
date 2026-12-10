@@ -151,7 +151,8 @@ static func surface_point(
 static func build_chunk(
 	config: PlanetConfig,
 	coord: Vector3i,
-	noise: PlanetTerrainNoise = null
+	noise: PlanetTerrainNoise = null,
+	biome_map: PlanetBiomeMap = null
 ) -> Dictionary:
 	assert(config != null, "PlanetMeshBuilder needs a PlanetConfig.")
 	assert(config.planet_radius > 0.0, "Planet radius must be positive.")
@@ -198,6 +199,8 @@ static func build_chunk(
 			grid[index] = index
 
 	var indices := PackedInt32Array()
+	var cell_biomes: Array[StringName] = []
+	cell_biomes.resize(res * res)
 	var flip := _needs_flip(vertices, grid, row, origin)
 	for j in res:
 		for i in res:
@@ -205,6 +208,16 @@ static func build_chunk(
 			var p10 := grid[j * row + i + 1]
 			var p01 := grid[(j + 1) * row + i]
 			var p11 := grid[(j + 1) * row + i + 1]
+			if biome_map != null:
+				var cell_direction := face_direction(
+					face,
+					u0 + span * (float(i) + 0.5) / float(res),
+					v0 + span * (float(j) + 0.5) / float(res)
+				)
+				var cell_biome := biome_map.biome_at(cell_direction)
+				cell_biomes[j * res + i] = (
+					cell_biome.id if cell_biome != null else &""
+				)
 			if flip:
 				indices.append(p00)
 				indices.append(p01)
@@ -229,6 +242,18 @@ static func build_chunk(
 		indices[k + 1] = indices[k + 2]
 		indices[k + 2] = swap
 
+	var surface_indices := {}
+	if biome_map != null:
+		# Each cell emitted exactly six indices, so slice the reversed stream
+		# into one surface per biome present in this chunk.
+		for cell in res * res:
+			var biome_id := cell_biomes[cell]
+			var surface: PackedInt32Array = surface_indices.get(
+				biome_id, PackedInt32Array()
+			)
+			surface.append_array(indices.slice(cell * 6, cell * 6 + 6))
+			surface_indices[biome_id] = surface
+
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -240,7 +265,7 @@ static func build_chunk(
 	for k in indices.size():
 		collision_faces[k] = vertices[indices[k]]
 
-	return {
+	var result := {
 		"coord": coord,
 		"origin": origin,
 		"vertices": vertices,
@@ -250,6 +275,9 @@ static func build_chunk(
 		"collision_faces": collision_faces,
 		"fingerprint": config.fingerprint(),
 	}
+	if not surface_indices.is_empty():
+		result["surface_indices"] = surface_indices
+	return result
 
 
 ## Direction-only normal, so neighbouring chunks and cube faces compute exactly

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PlanetTerrainMaterial" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/planet/planet_terrain_material.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+low_color = Color(0.22, 0.25, 0.23, 1)
+mid_color = Color(0.38, 0.4, 0.36, 1)
+high_color = Color(0.72, 0.72, 0.68, 1)
+rock_color = Color(0.3, 0.27, 0.24, 1)
+rock_slope_start = 0.18
+rock_slope_end = 0.48

@@ -11,12 +11,16 @@ signal generated(vertex_count: int, triangle_count: int)
 
 @export var config: PlanetConfig
 @export var collision_enabled: bool = true
-## Optional terrain palette. Falls back to built-in defaults when empty.
+## Optional fallback terrain palette. Used when no biome palette is available.
 @export var terrain_material: PlanetTerrainMaterial
+## Optional biome definitions. Empty keeps the single-palette terrain.
+@export var biome_set: PlanetBiomeSet
 
 @onready var chunk_manager: PlanetChunkManager = $PlanetChunkManager
 
 var _noise: PlanetTerrainNoise
+var _biome_map: PlanetBiomeMap
+var _biome_materials: Dictionary = {}  # StringName -> Material
 
 
 func _ready() -> void:
@@ -36,7 +40,15 @@ func generate() -> void:
 
 	var started := Time.get_ticks_usec()
 	_noise = PlanetTerrainNoise.new(config)
-	chunk_manager.configure(config, _make_material(), collision_enabled)
+	_biome_map = PlanetBiomeMap.new(config, biome_set, _noise)
+	_biome_materials = _make_biome_materials()
+	chunk_manager.configure(
+		config,
+		_make_material(),
+		collision_enabled,
+		_biome_map if _biome_map.has_biomes() else null,
+		_biome_materials
+	)
 
 	var anchor := to_global(get_surface_point(Vector3.UP))
 	chunk_manager.update_streaming(anchor, true)
@@ -78,8 +90,61 @@ func refresh_chunks(viewer_global_position: Vector3, force: bool = true) -> void
 		chunk_manager.update_streaming(viewer_global_position, force)
 
 
+## Environmental sample at a direction: height, elevation, temperature,
+## moisture, biome and biome id. Returns an empty dictionary without a config.
+func get_environment_at(direction: Vector3) -> Dictionary:
+	if config == null:
+		return {}
+	if _biome_map == null:
+		_biome_map = PlanetBiomeMap.new(config, biome_set, _noise)
+	return _biome_map.sample(direction)
+
+
+## Selected biome at a direction, or null when no valid biome set is assigned.
+func get_biome_at(direction: Vector3) -> PlanetBiome:
+	var sample := get_environment_at(direction)
+	return sample.get("biome") as PlanetBiome
+
+
+## Stable spawn-rule payload for the biome at a direction.
+func get_spawn_rules_at(direction: Vector3) -> Dictionary:
+	var sample := get_environment_at(direction)
+	var biome := sample.get("biome") as PlanetBiome
+	return biome.spawn_rules() if biome != null else {}
+
+
+## Material generated for a biome id, or null when no such palette exists.
+func get_biome_material(biome_id: StringName) -> Material:
+	return _biome_materials.get(biome_id) as Material
+
+
+## Hash of geometry plus biome selection and spawn rules, suitable for saves.
+func world_fingerprint() -> String:
+	if config == null:
+		return ""
+	var text := config.fingerprint()
+	if biome_set != null:
+		text += ":" + biome_set.fingerprint()
+	return text.md5_text()
+
+
 func _make_material() -> Material:
-	var palette := terrain_material
-	if palette == null:
-		palette = PlanetTerrainMaterial.new()
-	return palette.create_material(config, global_position)
+	return _get_fallback_palette().create_material(config, global_position)
+
+
+func _make_biome_materials() -> Dictionary:
+	var result := {}
+	if biome_set == null or not biome_set.is_valid():
+		return result
+	for biome in biome_set.sorted_biomes():
+		var palette := biome.terrain_material
+		if palette == null:
+			palette = _get_fallback_palette()
+		result[biome.id] = palette.create_material(config, global_position)
+	return result
+
+
+func _get_fallback_palette() -> PlanetTerrainMaterial:
+	if terrain_material != null:
+		return terrain_material
+	return PlanetTerrainMaterial.new()

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PlanetBiome" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/world/planet/planet_biome.gd" id="1"]
+[ext_resource type="Resource" path="res://src/data/planet/highland_material.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"highland"
+display_name = "Highland"
+description = "Raised inland terrain between the plains and alpine ridges."
+priority = 60
+elevation_min = 0.14
+elevation_max = 0.5
+temperature_min = 0.2
+temperature_max = 1.0
+moisture_min = 0.0
+moisture_max = 1.0
+terrain_material = ExtResource("2")
+spawn_tags = PackedStringArray("upland", "rocky", "landmark")
+landmark_density = 1.2
+resource_density = 1.1
+decoration_density = 1.1

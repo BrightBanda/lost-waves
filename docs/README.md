@@ -22,7 +22,7 @@ next action instead of re-reading the full plan.
 | `CRAFTING.md` | Recipes, atomic crafting, keyboard crafting UI |
 | `SUIT_HEALTH.md` | Suit, health, HUD, audio, hazards, death/respawn |
 | `RADIO_POWER.md` | Radio network, stations, power, signal range |
-| `PLANET.md` | Spherical planet generation, planetary movement, tests |
+| `PLANET.md` | Spherical planet generation, movement, biomes, tests |
 | `IMPLEMENTATION_LOG.md` | What changed, when, and how it was verified |
 
 ## Implementation root
@@ -60,6 +60,7 @@ godot --headless --path . res://tools/planet_test.tscn
 godot --headless --path . res://tools/planet_movement_test.tscn
 godot --headless --path . res://tools/planet_chunk_test.tscn
 godot --headless --path . res://tools/planet_terrain_test.tscn
+godot --headless --path . res://tools/planet_biome_test.tscn
 ```
 
 Each prints `... PASSED` and exits non-zero on failure.

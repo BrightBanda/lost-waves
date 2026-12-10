@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PlanetBiome" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/world/planet/planet_biome.gd" id="1"]
+[ext_resource type="Resource" path="res://src/data/planet/wetland_material.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"wetland"
+display_name = "Wetland"
+description = "Damp low ground with dark saturated soil and dense cover."
+priority = 70
+elevation_min = -0.5
+elevation_max = 0.16
+temperature_min = 0.15
+temperature_max = 1.0
+moisture_min = 0.58
+moisture_max = 1.0
+terrain_material = ExtResource("2")
+spawn_tags = PackedStringArray("wet", "lowland", "organic")
+landmark_density = 0.45
+resource_density = 1.2
+decoration_density = 2.0

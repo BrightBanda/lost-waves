@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PlanetBiome" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/world/planet/planet_biome.gd" id="1"]
+[ext_resource type="Resource" path="res://src/data/planet/alpine_material.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"alpine"
+display_name = "Alpine"
+description = "High, rocky ridges with thin cold air and exposed stone."
+priority = 90
+elevation_min = 0.38
+elevation_max = 1.0
+temperature_min = 0.0
+temperature_max = 0.72
+moisture_min = 0.0
+moisture_max = 1.0
+terrain_material = ExtResource("2")
+spawn_tags = PackedStringArray("mountain", "rocky", "cold", "landmark")
+landmark_density = 0.8
+resource_density = 1.4
+decoration_density = 1.6

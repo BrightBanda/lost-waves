@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PlanetBiome" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/world/planet/planet_biome.gd" id="1"]
+[ext_resource type="Resource" path="res://src/data/planet/polar_material.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"polar"
+display_name = "Polar"
+description = "Cold caps and high-latitude ice-scoured ground."
+priority = 100
+elevation_min = -1.0
+elevation_max = 1.0
+temperature_min = 0.0
+temperature_max = 0.28
+moisture_min = 0.0
+moisture_max = 1.0
+terrain_material = ExtResource("2")
+spawn_tags = PackedStringArray("polar", "cold", "exposed")
+landmark_density = 0.35
+resource_density = 0.4
+decoration_density = 0.3

@@ -1,8 +1,8 @@
 ## Prototype spherical world for the planet-generation track.
 ##
-## Places the existing player on the surface at the north pole so Phase 1 can be
-## verified without changing the controller. Planetary gravity and local-up
-## movement are Phase 2; see docs/PLANET.md.
+## Places the existing player on the surface at the north pole. The scene wires
+## planetary movement, layered terrain, chunk streaming and the default biome
+## set; see docs/PLANET.md.
 extends Node3D
 
 const SPAWN_DIRECTION := Vector3.UP

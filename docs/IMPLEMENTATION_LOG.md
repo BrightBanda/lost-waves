@@ -671,3 +671,67 @@ entry here (newest last) and update the matching feature doc.
 - Chunk layout, streaming and collision are independent of the noise layers;
   only `PlanetTerrainNoise` changed.
 
+## 2026-12-10 — World generation Phase 5: biomes
+
+### Added
+
+- `src/world/planet/planet_biome.gd` — `PlanetBiome` resource: stable id,
+  priority, elevation/temperature/moisture ranges, terrain palette and
+  landmark/resource/decoration spawn-rule fields.
+- `src/world/planet/planet_biome_set.gd` — `PlanetBiomeSet`: ordered biomes,
+  fallback, priority sorting and a fingerprint covering ranges, spawn rules and
+  palettes.
+- `src/world/planet/planet_biome_map.gd` — `PlanetBiomeMap`: deterministic
+  elevation, temperature and moisture fields plus biome selection.
+- `src/data/planet/default_biomes.tres` — six-biome set: `polar`, `alpine`,
+  `desert`, `wetland`, `highland`, `plains`.
+- `src/data/planet/{polar,alpine,desert,wetland,highland,plains}.tres` — biome
+  definitions and spawn-rule tuning.
+- `src/data/planet/{polar,alpine,desert,wetland,highland,plains}_material.tres`
+  — one terrain palette per biome.
+- `tools/planet_biome_test.gd` / `.tscn` — headless Phase 5 test.
+
+### Changed
+
+- `src/world/planet/planet_config.gd` — added temperature/moisture frequencies,
+  octaves, noise strengths and latitude/altitude temperature falloff; the
+  fingerprint includes all biome-environment tuning.
+- `src/world/planet/planet_mesh_builder.gd` — `build_chunk()` accepts an
+  optional `PlanetBiomeMap` and returns `surface_indices`, grouping each cell's
+  six indices by selected biome while preserving the combined collision stream.
+- `src/world/planet/planet_chunk.gd` — creates one `ArrayMesh` surface per biome
+  and assigns materials from a biome-id dictionary, with the old single-material
+  path retained.
+- `src/world/planet/planet_chunk_manager.gd` — passes the biome map and biome
+  materials through chunk construction.
+- `src/world/planet/planet_body.gd` — optional `biome_set`, biome map and
+  material cache; environmental/biome/spawn queries plus `world_fingerprint()`.
+- `src/world/planet/planet_terrain_material.gd` — palette fingerprint.
+- `src/levels/planet_world.tscn` — assigns `default_biomes.tres`.
+- `docs/PLANET.md`, `docs/PROJECT_STATE.md`, `docs/README.md` — Phase 5
+  architecture, defaults, limits, status and test command.
+
+### Verification
+
+- `planet_biome_test.tscn` — PASSED: six valid unique biome resources; all
+  environmental fields stay normalized; selected biomes contain their values;
+  all six biomes appear across 4,096 sampled directions (`polar` 1,644,
+  `plains` 994, `wetland` 507, `desert` 493, `highland` 370, `alpine` 88);
+  poles average 0.00 temperature versus 0.95 at the equator; same-seed
+  determinism; different-seed field and biome changes; direction-only and
+  face-edge continuity; all chunk triangles covered by biome surfaces; 70 of 96
+  default chunks span multiple biome surfaces; chunk surfaces deterministic;
+  every streamed surface has a shader material; environment/biome stable after
+  unload/reload; combined world fingerprint; complete spawn rules.
+- Existing planet and gameplay tests re-run in the full suite after Phase 5.
+
+### Notes
+
+- The committed terrain tuning in `default_planet.tres`
+  (`continental_frequency = 2.0`, `mountain_frequency = 20.0`) was preserved;
+  Phase 5 only added the biome-environment fields and packages.
+- Biome boundaries are per-triangle hard edges at the chunk resolution. No
+  texture blending, water, atmosphere or vegetation yet.
+- Spawn-rule payloads are ready for Phase 6 landmarks/resources and Phase 7
+  decoration, but no world content consumes them yet.
+

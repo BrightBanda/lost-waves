@@ -5,9 +5,9 @@ with the gameplay roadmap in `PROJECT_STATE.md`; the gameplay phases keep their
 own numbering. The authoritative design is
 `DEAD_FREQUENCY_World_Generation_Implementation_Plan.txt`.
 
-**Status: Phases 1–4 complete (sphere, planetary movement, fixed-resolution
-chunk streaming, layered natural terrain). Phase 5 (biomes) is next on this
-track.**
+**Status: Phases 1–5 complete (sphere, planetary movement, fixed-resolution
+chunk streaming, layered natural terrain, biomes). Phase 6 (landmarks and
+resources) is next on this track.**
 
 ## Coordinate model
 
@@ -65,10 +65,13 @@ track.**
 | `chunks_per_face` | 4 |
 | `chunk_resolution` | 8 cells per chunk edge |
 | `terrain_amplitude` | 12 m |
-| `continental_frequency` / octaves / weight | 0.7 / 4 / 0.55 |
-| `mountain_frequency` / octaves / weight | 2.4 / 4 / 0.30 |
+| `continental_frequency` / octaves / weight | 2.0 / 4 / 0.55 |
+| `mountain_frequency` / octaves / weight | 20.0 / 4 / 0.30 |
 | `mountain_mask_start` / end | 0.0 / 0.55 |
 | `detail_frequency` / octaves / weight | 6.0 / 2 / 0.15 |
+| `temperature_frequency` / octaves / noise | 0.9 / 3 / 0.15 |
+| `moisture_frequency` / octaves / noise | 1.1 / 3 / 0.5 |
+| latitude / altitude temperature falloff | 1.15 / 0.35 |
 
 `chunked_face_resolution()` reports `chunks_per_face * chunk_resolution`. The
 default is 32, matching the full reference mesh.
@@ -210,7 +213,8 @@ with 4×4 cells per chunk:
 - a player settles on streamed chunk collision at 29.80 m, matching the surface
 
 Default planet measurement during tests: 32 nearby chunks, 2,592 vertices and
-4,096 triangles, about 60–75 ms for the initial synchronous load.
+4,096 triangles, about 75–90 ms for the initial single-palette load. With biome
+materials and environment sampling it is roughly 85–115 ms.
 
 ## Phase 4 — layered natural terrain
 
@@ -243,10 +247,11 @@ and detail another (`world_seed + 202`) so the fields are independent.
 
 Defaults produce approximately:
 
-- high ground up to **8.1 m**
+- high ground up to **7.7 m**
 - depressions down to **-4.7 m**
-- ridged mountain contribution up to **3.5 m**
+- ridged mountain contribution up to **3.6 m**
 - detail variation around **3.2 m** peak-to-peak
+- reference-mesh relief around **13.3 m**
 
 ### Terrain material
 
@@ -277,6 +282,125 @@ empty palette falls back to the built-in defaults.
 - the full reference mesh stays inside the radius band with outward normals
 - chunks use the shader material and receive the correct uniforms
 
+## Phase 5 — biomes
+
+### Files
+
+| Path | Role |
+|---|---|
+| `src/world/planet/planet_biome.gd` | `PlanetBiome`: selection ranges, palette and spawn rules |
+| `src/world/planet/planet_biome_set.gd` | `PlanetBiomeSet`: priority-ordered definitions and fallback |
+| `src/world/planet/planet_biome_map.gd` | Deterministic elevation/temperature/moisture fields and biome selection |
+| `src/data/planet/default_biomes.tres` | Default six-biome set |
+| `src/data/planet/*.tres` (biomes) | `polar`, `alpine`, `desert`, `wetland`, `highland`, `plains` |
+| `src/data/planet/*_material.tres` | One terrain palette per biome |
+| `tools/planet_biome_test.gd` / `.tscn` | Headless Phase 5 test |
+
+### Environmental fields
+
+`PlanetBiomeMap` samples three fields by surface direction:
+
+- **Elevation** — terrain height divided by `terrain_amplitude`, in `[-1, 1]`.
+- **Temperature** — latitude baseline (warm equator, cold poles), shifted by
+  seeded 3D noise and cooled by altitude, clamped to `[0, 1]`.
+- **Moisture** — a second seeded 3D noise field around the neutral `0.5`,
+  clamped to `[0, 1]`.
+
+The temperature and moisture frequencies, octaves, noise strengths and
+latitude/altitude falloff are configurable on `PlanetConfig`. Both fields use
+derived seeds (`world_seed + 303`, `world_seed + 404`), so they are
+deterministic and independent.
+
+### Biome selection
+
+Each `PlanetBiome` defines inclusive elevation, temperature and moisture ranges.
+Selection sorts biomes by descending priority and returns the first matching
+definition, with `plains` as the broad fallback. Higher-priority specific
+biomes therefore win where ranges overlap.
+
+| Biome | Priority | Main constraint | Palette |
+|---|---:|---|---|
+| `polar` | 100 | temperature ≤ 0.28 | pale ice and blue-grey rock |
+| `alpine` | 90 | elevation ≥ 0.38 | dark rock and pale peaks |
+| `desert` | 80 | dry, warm lowland | sand and ochre rock |
+| `wetland` | 70 | low, moist ground | dark saturated green |
+| `highland` | 60 | raised inland terrain | muted upland green |
+| `plains` | 0 | fallback | temperate green |
+
+A 4,096-direction sample produced every biome:
+
+| Biome | Samples |
+|---|---:|
+| `polar` | 1,644 |
+| `plains` | 994 |
+| `wetland` | 507 |
+| `desert` | 493 |
+| `highland` | 370 |
+| `alpine` | 88 |
+
+Biome selection depends only on direction and resources, so regions remain
+stable across cube faces, chunks and unload/reload cycles.
+
+### Biome-specific materials
+
+`PlanetMeshBuilder.build_chunk()` can group its triangles by the biome at each
+cell centre. The chunk result then contains `surface_indices`, a dictionary of
+biome id to that biome's triangle indices. `PlanetChunk` creates one `ArrayMesh`
+surface per biome and assigns the matching `PlanetTerrainMaterial`. All chunk
+triangles stay in the combined `indices` array for collision.
+
+`PlanetBody.biome_set` is optional. When empty, terrain keeps the single
+fallback palette and no biome surfaces. When assigned, `PlanetBody` builds a
+shader material per biome palette and passes the biome map to the chunk manager.
+`planet_world.tscn` assigns `default_biomes.tres`.
+
+Biome boundaries follow triangle edges at the chunk resolution. They are
+deterministic but not alpha-blended; smooth transitions can be a later visual
+pass.
+
+### Spawn rules
+
+Every biome exposes `spawn_rules()`:
+
+```gdscript
+{
+    "biome_id": StringName,
+    "tags": PackedStringArray,
+    "landmark_density": float,
+    "resource_density": float,
+    "decoration_density": float,
+}
+```
+
+`PlanetBody.get_spawn_rules_at(direction)` returns this payload for the current
+biome. Phase 6 and Phase 7 can consume it for landmarks, resource deposits and
+decoration without coupling those systems to biome selection internals.
+
+### Fingerprints
+
+- `PlanetConfig.fingerprint()` includes the temperature and moisture tuning.
+- `PlanetBiomeSet.fingerprint()` includes biome order, ranges, spawn rules and
+  terrain palettes.
+- `PlanetBody.world_fingerprint()` combines the config and biome fingerprints.
+  Use it as the world save key when biome content must remain stable.
+
+### Phase 5 verification
+
+`tools/planet_biome_test.tscn` checks:
+
+- biome resources are valid, unique, priority-ordered and have palettes
+- environment fields stay normalized and selected biomes contain their values
+- all six biomes appear; poles are colder than the equator
+- same seed reproduces identical fields and biome regions
+- different seeds change fields and distribution
+- environment and biomes depend only on normalized direction and are continuous
+  across representative cube-face edges
+- every chunk triangle belongs to exactly one biome surface
+- 70 of the 96 default chunks span more than one biome surface
+- every streamed chunk surface has a terrain shader material
+- environment and biome remain stable after chunk unload/reload
+- spawn rules and fingerprints are complete and deterministic
+
 ## Tests
 
 ```bash
@@ -285,6 +409,7 @@ godot --headless --path . res://tools/planet_test.tscn
 godot --headless --path . res://tools/planet_movement_test.tscn
 godot --headless --path . res://tools/planet_chunk_test.tscn
 godot --headless --path . res://tools/planet_terrain_test.tscn
+godot --headless --path . res://tools/planet_biome_test.tscn
 ```
 
 Each prints a `... PASSED` line and exits non-zero on failure.
@@ -300,23 +425,24 @@ Each prints a `... PASSED` line and exits non-zero on failure.
   `chunk_resolution`.
 - The prototype world still uses a fixed north-pole spawn. Later landmark and
   region work will choose stable surface directions.
-- Terrain materials are colour/slope based. There are no textures, water,
-  atmosphere or biome-specific palettes yet.
+- Biome materials are colour/slope based. There are no textures, water,
+  atmosphere or vegetation yet.
+- Biome transitions are per-triangle hard edges, not blended gradients.
+- Spawn-rule data exists but no landmarks, resources or decoration consume it
+  until Phases 6–7.
 
-## Next — Phase 5 (biomes)
+## Next — Phase 6 (landmarks and resources)
 
 Not implemented yet. Planned work:
 
-- Create reusable biome resources.
-- Generate deterministic environmental parameter fields (elevation,
-  temperature, moisture).
-- Distribute biomes across the planet and keep them stable across chunk
-  unload/reload.
-- Apply biome-specific terrain materials.
-- Define biome-specific spawn rules for later landmarks, resources and
-  decoration.
+- Define landmark resources and reusable scenes.
+- Implement deterministic placement.
+- Add biome, slope, elevation and spacing constraints.
+- Place handcrafted Blender assets.
+- Generate resource deposits.
+- Connect through stable interfaces to gameplay systems.
 
-## Phase 4+ checklist
+## Phase 5+ checklist
 
 - [x] Spherical terrain generates with six faces.
 - [x] Face boundaries are welded and watertight.
@@ -338,4 +464,8 @@ Not implemented yet. Planned work:
 - [x] Layered continental, mountain and detail terrain.
 - [x] Deterministic layered height, with layer settings in the fingerprint.
 - [x] Elevation/slope terrain material.
-- [ ] Biomes, landmarks, resources, decoration and persistence.
+- [x] Biome resources with deterministic environmental fields.
+- [x] Biome distribution stable across faces and chunk reloads.
+- [x] Biome-specific terrain materials.
+- [x] Biome-specific spawn-rule payloads.
+- [ ] Landmarks, resources, decoration and persistence.

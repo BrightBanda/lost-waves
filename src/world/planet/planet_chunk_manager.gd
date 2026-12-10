@@ -21,10 +21,12 @@ signal streaming_updated(loaded_count: int, collision_count: int)
 
 var config: PlanetConfig
 var collision_enabled: bool = true
+var biome_map: PlanetBiomeMap
 
 var _chunks: Dictionary = {}  # Vector3i -> PlanetChunk
 var _noise: PlanetTerrainNoise
 var _material: Material
+var _biome_materials: Dictionary = {}  # StringName -> Material
 var _viewer: Node3D
 var _all_coords: Array[Vector3i] = []
 var _centres: Dictionary = {}  # Vector3i -> planet-local surface point
@@ -36,12 +38,16 @@ var _stream_timer: float = 0.0
 func configure(
 	value: PlanetConfig,
 	material: Material = null,
-	enable_collision: bool = true
+	enable_collision: bool = true,
+	biomes: PlanetBiomeMap = null,
+	biome_materials: Dictionary = {}
 ) -> void:
 	clear_all()
 	config = value
 	_material = material
 	collision_enabled = enable_collision
+	biome_map = biomes
+	_biome_materials = biome_materials.duplicate()
 	_noise = PlanetTerrainNoise.new(config) if config != null else null
 	_build_lookup()
 	_last_viewer_coord = Vector3i(-1, -1, -1)
@@ -114,7 +120,10 @@ func update_streaming(viewer_global_position: Vector3, force: bool = false) -> b
 			continue
 		var chunk := PlanetChunk.new()
 		chunk.name = "Chunk_%d_%d_%d" % [coord.x, coord.y, coord.z]
-		chunk.build(PlanetMeshBuilder.build_chunk(config, coord, _noise), _material)
+		var data := PlanetMeshBuilder.build_chunk(
+			config, coord, _noise, biome_map
+		)
+		chunk.build(data, _material, _biome_materials)
 		add_child(chunk)
 		_chunks[coord] = chunk
 		changed = true

@@ -17,6 +17,21 @@ const TERRAIN_SHADER: Shader = preload("res://src/world/planet/planet_terrain.gd
 @export_range(0.0, 1.0, 0.01) var rock_slope_end: float = 0.65
 
 
+## Stable hash of the palette and slope tuning.
+func fingerprint() -> String:
+	var text := ""
+	for part in [
+		low_color,
+		mid_color,
+		high_color,
+		rock_color,
+		rock_slope_start,
+		rock_slope_end,
+	]:
+		text += str(part) + ":"
+	return text.md5_text()
+
+
 func create_material(config: PlanetConfig, planet_center: Vector3) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = shader if shader != null else TERRAIN_SHADER

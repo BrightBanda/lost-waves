@@ -4,7 +4,7 @@ Read this first when asked "what's next". It is a short snapshot of the
 roadmap, current state and commands; it does not replace the feature docs or
 `IMPLEMENTATION_LOG.md`.
 
-Last updated: 2026-12-10 (planet Phase 4 complete; gameplay Phase 6 next)
+Last updated: 2026-12-10 (planet Phase 5 complete; gameplay Phase 6 next)
 
 ## Current status
 
@@ -52,8 +52,8 @@ ladder alongside the gameplay phases above. See `docs/PLANET.md`.
 | 2 — Planetary movement | **Done** |
 | 3 — Fixed-resolution chunks | **Done** |
 | 4 — Natural terrain | **Done** |
-| 5 — Biomes | **Next on this track** |
-| 6 — Landmarks/resources | Not started |
+| 5 — Biomes | **Done** |
+| 6 — Landmarks/resources | **Next on this track** |
 | 7 — Decoration | Not started |
 | 8 — Persistence/optimization | Not started |
 
@@ -61,11 +61,12 @@ Delivered: `PlanetConfig`, deterministic layered continental/mountain/detail
 noise, welded cube-sphere reference mesh, fixed-resolution chunk streaming
 through `PlanetChunkManager`/`PlanetChunk` (near chunk loading, distant
 unloading, selective per-chunk collision, matching seam positions and normals),
-an elevation/slope terrain shader palette, a separate prototype world
-`src/levels/planet_world.tscn`, and an optional planetary mode on the existing
-player (radial gravity, surface alignment, tangent movement, planetary jump).
-The flat `game_world.tscn` and all gameplay phases are unchanged;
-`run/main_scene` still points at the flat world.
+an elevation/slope terrain shader palette, deterministic biome resources with
+temperature/moisture fields, per-biome chunk materials and spawn-rule payloads,
+a separate prototype world `src/levels/planet_world.tscn`, and an optional
+planetary mode on the existing player (radial gravity, surface alignment,
+tangent movement, planetary jump). The flat `game_world.tscn` and all gameplay
+phases are unchanged; `run/main_scene` still points at the flat world.
 
 
 ## Roadmap quick reference
@@ -123,9 +124,12 @@ The flat `game_world.tscn` and all gameplay phases are unchanged;
 - Suit tuning: `src/data/suit/default_suit.tres`.
 - Planet config: `src/data/planet/default_planet.tres` (seed 1337, radius 500,
   4×4 chunks per face, 8 cells per chunk edge).
-- Planet save key: `PlanetConfig.fingerprint()` plus `generation_version`.
+- Planet save key: `PlanetBody.world_fingerprint()` (config + biome set).
 - Chunk key: `Vector3i(face, chunk_x, chunk_y)`; stable across unload/reload.
 - Terrain palette: `src/data/planet/default_terrain_material.tres`.
+- Biome set: `src/data/planet/default_biomes.tres`.
+- Biome ids: `polar`, `alpine`, `desert`, `wetland`, `highland`, `plains`.
+- Biome spawn rules: `PlanetBiome.spawn_rules()` / `PlanetBody.get_spawn_rules_at()`.
 - Keep ids stable once saved content exists.
 
 ## Test commands
@@ -147,6 +151,7 @@ godot --headless --path . res://tools/planet_test.tscn
 godot --headless --path . res://tools/planet_movement_test.tscn
 godot --headless --path . res://tools/planet_chunk_test.tscn
 godot --headless --path . res://tools/planet_terrain_test.tscn
+godot --headless --path . res://tools/planet_biome_test.tscn
 ```
 
 Each prints `... PASSED` and exits non-zero on failure.
@@ -177,9 +182,9 @@ Each prints `... PASSED` and exits non-zero on failure.
 
 ## Next actions
 
-1. Planet track: Phase 5 — biomes (reusable biome resources, environmental
-   parameter fields, deterministic distribution, biome-specific materials and
-   spawn rules). See `docs/PLANET.md`.
+1. Planet track: Phase 6 — landmarks and resources (deterministic placement,
+   biome/slope/elevation/spacing constraints, reusable scenes, resource
+   deposits). See `docs/PLANET.md`.
 2. Gameplay track: Phase 6 — exploration/discovery grid, map rendering, radar
    display, scanning rules. Activating a relay reveals new map terrain without
    automatically identifying every hazard.
