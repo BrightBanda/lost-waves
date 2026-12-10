@@ -5,8 +5,9 @@ with the gameplay roadmap in `PROJECT_STATE.md`; the gameplay phases keep their
 own numbering. The authoritative design is
 `DEAD_FREQUENCY_World_Generation_Implementation_Plan.txt`.
 
-**Status: Phases 1–3 complete (sphere, planetary movement, fixed-resolution
-chunk streaming). Phase 4 (natural terrain) is next on this track.**
+**Status: Phases 1–4 complete (sphere, planetary movement, fixed-resolution
+chunk streaming, layered natural terrain). Phase 5 (biomes) is next on this
+track.**
 
 ## Coordinate model
 
@@ -64,8 +65,10 @@ chunk streaming). Phase 4 (natural terrain) is next on this track.**
 | `chunks_per_face` | 4 |
 | `chunk_resolution` | 8 cells per chunk edge |
 | `terrain_amplitude` | 12 m |
-| `noise_frequency` | 1.2 |
-| `noise_octaves` | 3 |
+| `continental_frequency` / octaves / weight | 0.7 / 4 / 0.55 |
+| `mountain_frequency` / octaves / weight | 2.4 / 4 / 0.30 |
+| `mountain_mask_start` / end | 0.0 / 0.55 |
+| `detail_frequency` / octaves / weight | 6.0 / 2 / 0.15 |
 
 `chunked_face_resolution()` reports `chunks_per_face * chunk_resolution`. The
 default is 32, matching the full reference mesh.
@@ -207,7 +210,72 @@ with 4×4 cells per chunk:
 - a player settles on streamed chunk collision at 29.80 m, matching the surface
 
 Default planet measurement during tests: 32 nearby chunks, 2,592 vertices and
-4,096 triangles, about 40–50 ms for the initial synchronous load.
+4,096 triangles, about 60–75 ms for the initial synchronous load.
+
+## Phase 4 — layered natural terrain
+
+### Files
+
+| Path | Role |
+|---|---|
+| `src/world/planet/planet_terrain_noise.gd` | Three deterministic noise layers and combined height sampling |
+| `src/world/planet/planet_terrain.gdshader` | Elevation and slope palette shader |
+| `src/world/planet/planet_terrain_material.gd` | `PlanetTerrainMaterial` resource that builds the shader material |
+| `src/data/planet/default_terrain_material.tres` | Default lowland/mid/highland/rock colours |
+| `tools/planet_terrain_test.gd` / `.tscn` | Headless Phase 4 test |
+
+### Height layers
+
+`PlanetTerrainNoise` samples three seeded 3D noise fields using the surface
+direction, so values remain continuous across cube-face and chunk boundaries:
+
+1. **Continental** — low-frequency FBM producing broad uplift and depressions.
+2. **Mountain** — ridged FBM (`1 - |noise|`, squared) gated by a smoothstep mask
+   over the continental value. Mountains therefore rise mainly on uplifted
+   terrain instead of uniformly across the planet.
+3. **Detail** — higher-frequency FBM adding small-scale relief.
+
+Layer weights are normalised before multiplying by `terrain_amplitude`, so the
+combined height always stays inside `[-terrain_amplitude, +terrain_amplitude]`.
+`height_components()` exposes the scaled contribution of each layer for tests
+and debugging. The mountain layer receives a derived seed (`world_seed + 101`)
+and detail another (`world_seed + 202`) so the fields are independent.
+
+Defaults produce approximately:
+
+- high ground up to **8.1 m**
+- depressions down to **-4.7 m**
+- ridged mountain contribution up to **3.5 m**
+- detail variation around **3.2 m** peak-to-peak
+
+### Terrain material
+
+`PlanetTerrainMaterial` builds a `ShaderMaterial` from
+`planet_terrain.gdshader`. The shader blends:
+
+- lowland, mid and highland colours by radial height;
+- exposed rock colour on slopes, using the angle between the surface normal and
+  the radial direction.
+
+The material receives the planet centre, base radius and height range, so it
+works with chunk-local meshes without UVs or seam-sensitive texture coordinates.
+Assign `terrain_material` on `PlanetBody` to tune colours in the Inspector. An
+empty palette falls back to the built-in defaults.
+
+### Phase 4 verification
+
+`tools/planet_terrain_test.tscn` samples 2,048 directions and checks:
+
+- uplift, valleys/depressions, mountain contribution and detail variation are
+  all present
+- layer components sum exactly to `height_at()`
+- combined height stays inside the amplitude band
+- same seed is identical; different seeds and changed layer weights differ
+- height depends only on normalized direction and is continuous across
+  representative cube-face edges
+- layer settings are part of `fingerprint()`
+- the full reference mesh stays inside the radius band with outward normals
+- chunks use the shader material and receive the correct uniforms
 
 ## Tests
 
@@ -216,6 +284,7 @@ godot --headless --path . --import
 godot --headless --path . res://tools/planet_test.tscn
 godot --headless --path . res://tools/planet_movement_test.tscn
 godot --headless --path . res://tools/planet_chunk_test.tscn
+godot --headless --path . res://tools/planet_terrain_test.tscn
 ```
 
 Each prints a `... PASSED` line and exits non-zero on failure.
@@ -231,19 +300,23 @@ Each prints a `... PASSED` line and exits non-zero on failure.
   `chunk_resolution`.
 - The prototype world still uses a fixed north-pole spawn. Later landmark and
   region work will choose stable surface directions.
+- Terrain materials are colour/slope based. There are no textures, water,
+  atmosphere or biome-specific palettes yet.
 
-## Next — Phase 4 (natural terrain)
+## Next — Phase 5 (biomes)
 
 Not implemented yet. Planned work:
 
-- Layered continental, mountain and detail noise.
-- Mountains, valleys and depressions with configurable parameters.
-- Terrain materials and shading.
-- Re-validate deterministic generation and face/chunk continuity after each
-  terrain change.
-- Keep chunk layout and streaming independent of the noise layers.
+- Create reusable biome resources.
+- Generate deterministic environmental parameter fields (elevation,
+  temperature, moisture).
+- Distribute biomes across the planet and keep them stable across chunk
+  unload/reload.
+- Apply biome-specific terrain materials.
+- Define biome-specific spawn rules for later landmarks, resources and
+  decoration.
 
-## Phase 3+ checklist
+## Phase 4+ checklist
 
 - [x] Spherical terrain generates with six faces.
 - [x] Face boundaries are welded and watertight.
@@ -262,4 +335,7 @@ Not implemented yet. Planned work:
 - [x] Chunk edges match.
 - [x] Collision is available where needed.
 - [x] Repeated loading does not corrupt terrain.
+- [x] Layered continental, mountain and detail terrain.
+- [x] Deterministic layered height, with layer settings in the fingerprint.
+- [x] Elevation/slope terrain material.
 - [ ] Biomes, landmarks, resources, decoration and persistence.

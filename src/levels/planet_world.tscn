@@ -1,9 +1,9 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3 uid="uid://by6484exipdc7"]
 
-[ext_resource type="Script" path="res://src/levels/planet_world.gd" id="1"]
-[ext_resource type="PackedScene" path="res://src/world/planet/planet_body.tscn" id="2"]
-[ext_resource type="Resource" path="res://src/data/planet/default_planet.tres" id="3"]
+[ext_resource type="Script" uid="uid://c5g00vx7gkft0" path="res://src/levels/planet_world.gd" id="1"]
+[ext_resource type="PackedScene" uid="uid://c3vv1pvrwnrlc" path="res://src/world/planet/planet_body.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://src/player/player.tscn" id="4"]
+[ext_resource type="Resource" path="res://src/data/planet/default_terrain_material.tres" id="5"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -13,19 +13,19 @@ ambient_light_color = Color(0.5, 0.6, 0.78, 1)
 ambient_light_energy = 0.55
 tonemap_mode = 2
 
-[node name="PlanetWorld" type="Node3D"]
+[node name="PlanetWorld" type="Node3D" unique_id=1420972763]
 script = ExtResource("1")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1727939602]
 environment = SubResource("env")
 
-[node name="Sun" type="DirectionalLight3D" parent="."]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=23636237]
 transform = Transform3D(-0.866, -0.433, 0.25, 0, 0.5, 0.866, -0.5, 0.75, -0.433, 0, 0, 0)
 shadow_enabled = true
 
-[node name="Planet" parent="." instance=ExtResource("2")]
-config = ExtResource("3")
+[node name="Planet" parent="." unique_id=830288048 instance=ExtResource("2")]
+terrain_material = ExtResource("5")
 
-[node name="Player" parent="." instance=ExtResource("4")]
+[node name="Player" parent="." unique_id=2140451975 instance=ExtResource("4")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 520, 0)
 planet = NodePath("../Planet")

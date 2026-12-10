@@ -59,6 +59,7 @@ godot --headless --path . res://tools/radio_test.tscn
 godot --headless --path . res://tools/planet_test.tscn
 godot --headless --path . res://tools/planet_movement_test.tscn
 godot --headless --path . res://tools/planet_chunk_test.tscn
+godot --headless --path . res://tools/planet_terrain_test.tscn
 ```
 
 Each prints `... PASSED` and exits non-zero on failure.

@@ -614,3 +614,60 @@ entry here (newest last) and update the matching feature doc.
 - Streaming is synchronous and only recalculates when the nearest chunk changes.
   Background generation, LOD and persistence remain later work.
 
+## 2026-12-10 — World generation Phase 4: layered natural terrain
+
+### Added
+
+- `src/world/planet/planet_terrain.gdshader` — elevation/slope terrain palette:
+  lowland, mid, highland and exposed-rock colours.
+- `src/world/planet/planet_terrain_material.gd` — `PlanetTerrainMaterial`
+  resource with exported colours and slope thresholds; builds the shader
+  material and supplies planet radius, height range and centre uniforms.
+- `src/data/planet/default_terrain_material.tres` — default terrain palette.
+- `tools/planet_terrain_test.gd` / `.tscn` — headless Phase 4 test.
+
+### Changed
+
+- `src/world/planet/planet_terrain_noise.gd` — replaced the single noise field
+  with three deterministic direction-sampled layers: broad continental FBM,
+  ridged mountains gated by a continental mask, and fine detail. Added
+  `height_components()` for per-layer contribution; normalised weights keep the
+  combined height inside the configured amplitude.
+- `src/world/planet/planet_config.gd` — replaced `noise_frequency` and
+  `noise_octaves` with continental, mountain and detail frequency/octave/weight
+  settings plus the mountain mask range. Fingerprint now includes every layer
+  parameter.
+- `src/data/planet/default_planet.tres` — explicit layered terrain defaults.
+- `src/world/planet/planet_body.gd` — optional `terrain_material` palette and
+  shader material creation at the planet centre.
+- `src/levels/planet_world.tscn` — assigns the default terrain palette.
+- `tools/planet_movement_test.gd`, `tools/planet_chunk_test.gd` — layer tuning
+  updated for the new config fields.
+- `docs/PLANET.md`, `docs/PROJECT_STATE.md`, `docs/README.md` — Phase 4
+  architecture, tuning, limits, status and test command.
+
+### Verification
+
+- `planet_terrain_test.tscn` — PASSED: sampled 2,048 directions; uplift up to
+  8.09 m, depressions to -4.68 m, mountain contribution up to 3.53 m, detail
+  peak-to-peak 3.20 m; layer components sum to the final height; height stays
+  inside the amplitude band; deterministic seed and layer-weight sensitivity;
+  direction-only continuity and representative face-edge continuity; layer
+  settings in the fingerprint; reference mesh radius band and outward normals;
+  chunks use the shader material with the correct uniforms.
+- `planet_test.tscn` — PASSED with layered terrain.
+- `planet_movement_test.tscn` — PASSED: circumnavigation and jump unchanged on
+  chunked layered terrain.
+- `planet_chunk_test.tscn` — PASSED: seam positions/normals, streaming and
+  chunked player support unchanged.
+- Full suite re-run after Phase 4 (core through planet_terrain) passes.
+
+### Notes
+
+- Water, atmosphere and biome-specific palettes are not part of this phase.
+  The single terrain palette is elevation/slope driven and texture-free.
+- Layer weights are normalised, so increasing one layer does not push terrain
+  outside the configured radius band.
+- Chunk layout, streaming and collision are independent of the noise layers;
+  only `PlanetTerrainNoise` changed.
+

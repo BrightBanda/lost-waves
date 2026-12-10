@@ -11,6 +11,8 @@ signal generated(vertex_count: int, triangle_count: int)
 
 @export var config: PlanetConfig
 @export var collision_enabled: bool = true
+## Optional terrain palette. Falls back to built-in defaults when empty.
+@export var terrain_material: PlanetTerrainMaterial
 
 @onready var chunk_manager: PlanetChunkManager = $PlanetChunkManager
 
@@ -76,10 +78,8 @@ func refresh_chunks(viewer_global_position: Vector3, force: bool = true) -> void
 		chunk_manager.update_streaming(viewer_global_position, force)
 
 
-func _make_material() -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.33, 0.36, 0.31)
-	material.roughness = 0.95
-	material.metallic = 0.0
-	material.uv1_triplanar = true
-	return material
+func _make_material() -> Material:
+	var palette := terrain_material
+	if palette == null:
+		palette = PlanetTerrainMaterial.new()
+	return palette.create_material(config, global_position)

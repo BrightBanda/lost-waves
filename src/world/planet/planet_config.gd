@@ -29,12 +29,34 @@ extends Resource
 @export_range(1, 64, 1) var chunk_resolution: int = 8
 
 @export_group("Terrain")
-## Peak displacement above and below the base radius, in metres.
+## Maximum radial displacement from the base radius, in metres. Layer weights
+## are normalised, so the combined height stays within this band.
 @export var terrain_amplitude: float = 12.0
-## Noise frequency in direction space.
-@export var noise_frequency: float = 1.2
-## Fractal octaves for the Phase 1 prototype layer.
-@export_range(1, 8, 1) var noise_octaves: int = 3
+
+@export_group("Continental layer")
+## Broad uplift and depression frequency in direction space.
+@export var continental_frequency: float = 0.7
+@export_range(1, 8, 1) var continental_octaves: int = 4
+## Relative contribution of broad continental uplift.
+@export_range(0.0, 1.0, 0.01) var continental_weight: float = 0.55
+
+@export_group("Mountain layer")
+## Frequency of the ridged ranges.
+@export var mountain_frequency: float = 2.4
+@export_range(1, 8, 1) var mountain_octaves: int = 4
+## Relative contribution of ridged mountain ranges.
+@export_range(0.0, 1.0, 0.01) var mountain_weight: float = 0.30
+## Continental height where mountains start appearing.
+@export_range(-1.0, 1.0, 0.01) var mountain_mask_start: float = 0.0
+## Continental height where the mountain mask reaches full strength.
+@export_range(-1.0, 1.0, 0.01) var mountain_mask_end: float = 0.55
+
+@export_group("Detail layer")
+## Small-scale surface variation frequency.
+@export var detail_frequency: float = 6.0
+@export_range(1, 8, 1) var detail_octaves: int = 2
+## Relative contribution of fine surface detail.
+@export_range(0.0, 1.0, 0.01) var detail_weight: float = 0.15
 
 ## Resolution of the sampled chunk grid across one whole cube face.
 func chunked_face_resolution() -> int:
@@ -44,7 +66,7 @@ func chunked_face_resolution() -> int:
 ## Stable hash of everything that changes generated geometry. Store this in
 ## save data so a regenerated world can be rejected when it no longer matches.
 func fingerprint() -> String:
-	var text := "%d:%d:%d:%d:%d:%.4f:%.4f:%.4f:%d" % [
+	var parts := [
 		generation_version,
 		world_seed,
 		resolution,
@@ -52,7 +74,19 @@ func fingerprint() -> String:
 		chunk_resolution,
 		planet_radius,
 		terrain_amplitude,
-		noise_frequency,
-		noise_octaves,
+		continental_frequency,
+		continental_octaves,
+		continental_weight,
+		mountain_frequency,
+		mountain_octaves,
+		mountain_weight,
+		mountain_mask_start,
+		mountain_mask_end,
+		detail_frequency,
+		detail_octaves,
+		detail_weight,
 	]
+	var text := ""
+	for part in parts:
+		text += str(part) + ":"
 	return text.md5_text()

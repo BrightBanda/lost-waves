@@ -27,8 +27,12 @@ func _ready() -> void:
 	_config.chunks_per_face = CHUNKS_PER_FACE
 	_config.chunk_resolution = CHUNK_RESOLUTION
 	_config.terrain_amplitude = 1.0
-	_config.noise_frequency = 1.5
-	_config.noise_octaves = 2
+	_config.continental_frequency = 1.5
+	_config.continental_octaves = 2
+	_config.mountain_frequency = 3.0
+	_config.mountain_octaves = 2
+	_config.detail_frequency = 6.0
+	_config.detail_octaves = 1
 
 	_test_chunk_geometry()
 	_test_seams()

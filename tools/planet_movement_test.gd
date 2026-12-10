@@ -36,8 +36,12 @@ func _build_world() -> void:
 	_config.planet_radius = PLANET_RADIUS
 	_config.resolution = 32
 	_config.terrain_amplitude = TERRAIN_AMPLITUDE
-	_config.noise_frequency = 1.5
-	_config.noise_octaves = 2
+	_config.continental_frequency = 1.5
+	_config.continental_octaves = 2
+	_config.mountain_frequency = 3.0
+	_config.mountain_octaves = 2
+	_config.detail_frequency = 6.0
+	_config.detail_octaves = 1
 	_config.world_seed = 7
 
 	_planet = (load(BODY_SCENE) as PackedScene).instantiate() as PlanetBody
