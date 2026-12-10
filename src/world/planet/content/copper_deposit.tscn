@@ -1,0 +1,64 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://src/world/resources/resource_node.gd" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="rock"]
+albedo_color = Color(0.3, 0.28, 0.26, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="copper"]
+albedo_color = Color(0.78, 0.44, 0.2, 1)
+metallic = 0.35
+roughness = 0.3
+emission_enabled = true
+emission = Color(0.55, 0.22, 0.04, 1)
+emission_energy_multiplier = 1.4
+
+[sub_resource type="BoxShape3D" id="collision"]
+size = Vector3(1.5, 1.1, 1.5)
+
+[sub_resource type="SphereMesh" id="rock_mesh"]
+material = SubResource("rock")
+radius = 0.72
+height = 0.72
+radial_segments = 7
+rings = 3
+
+[sub_resource type="CylinderMesh" id="crystal"]
+material = SubResource("copper")
+top_radius = 0.02
+bottom_radius = 0.16
+height = 0.95
+radial_segments = 5
+
+[node name="CopperDeposit" type="Node3D"]
+script = ExtResource("1")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+shape = SubResource("collision")
+
+[node name="Rock" type="MeshInstance3D" parent="StaticBody3D"]
+transform = Transform3D(1, 0, 0, 0, 0.55, 0, 0, 0, 1, 0, 0.08, 0)
+mesh = SubResource("rock_mesh")
+
+[node name="CrystalA" type="MeshInstance3D" parent="StaticBody3D"]
+transform = Transform3D(0.94, 0.18, 0.28, -0.18, 0.96, -0.2, -0.3, 0.18, 0.94, -0.25, 0.55, 0.08)
+mesh = SubResource("crystal")
+
+[node name="CrystalB" type="MeshInstance3D" parent="StaticBody3D"]
+transform = Transform3D(0.86, -0.3, -0.4, 0.38, 0.9, 0, 0.34, -0.18, 0.92, 0.26, 0.62, 0.16)
+mesh = SubResource("crystal")
+
+[node name="CrystalC" type="MeshInstance3D" parent="StaticBody3D"]
+transform = Transform3D(0.92, 0.1, 0.38, -0.12, 0.98, -0.1, -0.4, 0.08, 0.9, 0.08, 0.48, -0.3)
+mesh = SubResource("crystal")
+
+[node name="Label3D" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0)
+billboard = 1
+no_depth_test = true
+font_size = 32
+outline_size = 8

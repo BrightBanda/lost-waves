@@ -5,9 +5,10 @@ with the gameplay roadmap in `PROJECT_STATE.md`; the gameplay phases keep their
 own numbering. The authoritative design is
 `DEAD_FREQUENCY_World_Generation_Implementation_Plan.txt`.
 
-**Status: Phases 1–5 complete (sphere, planetary movement, fixed-resolution
-chunk streaming, layered natural terrain, biomes). Phase 6 (landmarks and
-resources) is next on this track.**
+**Status: Phases 1–6 complete (sphere, planetary movement, fixed-resolution
+chunk streaming, layered natural terrain, biomes, landmarks/resources and a
+first biome-driven decoration layer). Phase 7 (efficient environmental
+decoration and instancing) is next on this track.**
 
 ## Coordinate model
 
@@ -401,6 +402,108 @@ decoration without coupling those systems to biome selection internals.
 - environment and biome remain stable after chunk unload/reload
 - spawn rules and fingerprints are complete and deterministic
 
+## Phase 6 — landmarks, resources and living environment
+
+### Files
+
+| Path | Role |
+|---|---|
+| `src/world/planet/planet_landmark_definition.gd` | `PlanetLandmarkDefinition`: reusable landmark scene, count, constraints and spacing |
+| `src/world/planet/planet_resource_spawn_definition.gd` | `PlanetResourceSpawnDefinition`: `ResourceDefinition`, scene, count, constraints and scale range |
+| `src/world/planet/planet_decor_definition.gd` | `PlanetDecorDefinition`: weighted scene, biome tags, slope/elevation and scale range |
+| `src/world/planet/planet_content_set.gd` | `PlanetContentSet`: landmark/resource/decor arrays, spawn-area and streaming tuning |
+| `src/world/planet/planet_content_manager.gd` | `PlanetContentManager`: deterministic anchors, streamed loading and per-chunk decor |
+| `src/world/planet/planet_landmark.gd` | `PlanetLandmark`: discoverable `Interactable` with a stable id and pulsing beacon |
+| `src/world/planet/content/` | Handcrafted landmark, deposit and decor scenes |
+| `src/data/planet/content/` | Default content set and per-definition resources |
+| `tools/planet_content_test.gd` / `.tscn` | Headless Phase 6 test |
+
+### Deterministic placement
+
+`PlanetContentManager` generates global landmark and resource anchors once from
+the world seed. Each candidate direction is evaluated for displaced surface
+point, direction-only surface normal, biome, elevation and slope. A definition
+accepts a candidate only when:
+
+- elevation is inside its min/max band;
+- slope is at or below `max_slope_degrees`;
+- the biome shares at least one tag with `biome_tags` (empty tags accept all);
+- the biome density roll passes (`landmark_density` or `resource_density`);
+- the distance to every existing anchor is at least the larger of the two
+  definitions' `min_spacing` values.
+
+The default set targets 10 landmarks including the spawn beacon, and about 194
+resource deposits. A fixed `spawn_beacon` is placed 58 m from the north-pole
+spawn, with two deposits of each resource definition in a 28–120 m ring around
+the player. This keeps the first view populated while global anchors still
+distribute content across the planet. Decor keeps an 8 m clearance around the
+spawn point.
+
+`PlanetMeshBuilder.surface_normal()` is now public so props use the same
+direction-only normal as terrain chunks and remain flush across face and chunk
+edges. Every anchor id is stable (`landmark:<definition>:<index>`,
+`resource:<definition>:<index>` or `:spawn`).
+
+### Streaming and gameplay interfaces
+
+`PlanetBody.content_set` is optional. When assigned, `PlanetBody` creates and
+configures a `PlanetContentManager` child:
+
+- landmarks load within `landmark_load_radius` (default 700 m chord distance);
+- resource deposits load within `resource_load_radius` (default 320 m);
+- anchors unload with a 1.2× hysteresis radius;
+- decor is generated per loaded terrain chunk, so it appears and disappears
+  exactly with that chunk;
+- an automatic viewer update runs every 0.25 s, with immediate refresh on
+  spawn/teleport through `PlanetBody.refresh_chunks()`.
+
+Landmarks use `PlanetLandmark`, an `Interactable` with `landmark_id`,
+`display_name`, a scan prompt, a `scanned` signal and an optional pulsing
+`OmniLight3D`. Resource scenes use the existing `ResourceNode`; the manager
+assigns `definition` and `persistent_id` before `_ready`, so the player's
+existing interaction, inventory, yield, cooldown and depletion behaviour works
+unchanged. Collected/visited state is not saved yet.
+
+### Living environment
+
+Decor is weighted by `PlanetDecorDefinition.weight` × the selected biome's
+`decoration_density`, and uses the same elevation, slope and biome-tag filters
+as landmarks. The default content set places 4–7 props per loaded chunk:
+
+| Decor | Biome tags | Purpose |
+|---|---|---|
+| `rock_cluster` | all | Grounding, collision and silhouette variation |
+| `crystal_cluster` | rocky, mountain, upland, polar, cold | Emissive biome accents |
+| `dead_shrub` | temperate, open, wet, organic | Soft, organic silhouettes |
+| `scrap_debris` | dry, open, upland, rocky, temperate | Wreckage and human traces |
+
+Landmark beacons, camp lamps and probe lights pulse gently; copper crystals and
+crystal clusters use emissive materials. Scenes are handcrafted from reusable
+Godot primitives with `PackedScene` definitions, so they can later be swapped
+for Blender GLB assets without changing placement code.
+
+### Phase 6 verification
+
+`tools/planet_content_test.tscn` checks:
+
+- content definitions are valid, unique and scened; the spawn landmark is not
+  duplicated in global placement;
+- deterministic anchors respect elevation, slope, biome tags and spacing;
+- anchors sit on the displaced surface and receive unique stable ids;
+- a spawn beacon is generated 57.9 m from the player spawn;
+- landmarks and resource deposits load near the viewer and use the existing
+  `PlanetLandmark` / `ResourceNode` contracts;
+- decor follows biome tags and leaves the spawn point clear;
+- distant deposits unload, decor streams to the new position, and
+  load/unload/reload returns exactly the same ids;
+- regenerating the same seed reproduces every anchor, while a different seed
+  changes placement;
+- the default run generated 10 landmarks and 194 resource deposits, and the
+  spawn area contained all four decor types.
+
+Initial load with terrain, biomes, anchors and the first decor pass is roughly
+200–220 ms in the headless test environment.
+
 ## Tests
 
 ```bash
@@ -410,6 +513,7 @@ godot --headless --path . res://tools/planet_movement_test.tscn
 godot --headless --path . res://tools/planet_chunk_test.tscn
 godot --headless --path . res://tools/planet_terrain_test.tscn
 godot --headless --path . res://tools/planet_biome_test.tscn
+godot --headless --path . res://tools/planet_content_test.tscn
 ```
 
 Each prints a `... PASSED` line and exits non-zero on failure.
@@ -423,24 +527,30 @@ Each prints a `... PASSED` line and exits non-zero on failure.
 - `resolution` remains as a full-reference-mesh setting for geometry tests and
   comparisons. Runtime detail is controlled by `chunks_per_face` and
   `chunk_resolution`.
-- The prototype world still uses a fixed north-pole spawn. Later landmark and
-  region work will choose stable surface directions.
+- The prototype world still uses a fixed north-pole spawn. The spawn beacon and
+  nearby deposits make that first site purposeful, but spawn selection is not a
+  gameplay choice yet.
 - Biome materials are colour/slope based. There are no textures, water,
   atmosphere or vegetation yet.
 - Biome transitions are per-triangle hard edges, not blended gradients.
-- Spawn-rule data exists but no landmarks, resources or decoration consume it
-  until Phases 6–7.
+- Landmarks, resources and decor are streamed from deterministic anchors; only
+  the loaded content exists as nodes. Visited landmarks and harvested deposits
+  are not persisted or restored yet.
+- Decor uses individual scene instances rather than `MultiMesh`/batched
+  instancing. Efficient instancing, distance-based density and richer assets are
+  Phase 7 work.
+- There is still no water, atmosphere, clouds, weather or textured vegetation.
 
-## Next — Phase 6 (landmarks and resources)
+## Next — Phase 7 (environmental decoration)
 
-Not implemented yet. Planned work:
+Phase 6 delivered the first intentionally lightweight decor pass so the planet
+does not read as bare terrain. Phase 7 should deepen it:
 
-- Define landmark resources and reusable scenes.
-- Implement deterministic placement.
-- Add biome, slope, elevation and spacing constraints.
-- Place handcrafted Blender assets.
-- Generate resource deposits.
-- Connect through stable interfaces to gameplay systems.
+- Move common decor to efficient instancing or MultiMesh batches.
+- Add distance-based density and visibility rules beyond chunk streaming.
+- Add more biome-specific props and, where appropriate, handcrafted Blender
+  models behind the existing `PackedScene` definitions.
+- Profile draw calls, node count and chunk load time before adding LOD.
 
 ## Phase 5+ checklist
 
@@ -468,4 +578,8 @@ Not implemented yet. Planned work:
 - [x] Biome distribution stable across faces and chunk reloads.
 - [x] Biome-specific terrain materials.
 - [x] Biome-specific spawn-rule payloads.
-- [ ] Landmarks, resources, decoration and persistence.
+- [x] Deterministic landmarks with biome/slope/elevation/spacing constraints.
+- [x] Deterministic resource deposits using the existing `ResourceNode` contract.
+- [x] Biome-driven rocks, crystals, shrubs and debris with emissive landmark
+      lights.
+- [ ] Instanced/decor LOD, visited/harvest persistence and world optimization.

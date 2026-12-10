@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dox8fhr4oom5p" path="res://src/world/planet/planet_body.gd" id="1"]
 [ext_resource type="Script" uid="uid://cub34wvwoka5l" path="res://src/world/planet/planet_chunk_manager.gd" id="2"]
 [ext_resource type="Resource" path="res://src/data/planet/default_planet.tres" id="2_yto4b"]
+[ext_resource type="Script" path="res://src/world/planet/planet_content_manager.gd" id="3"]
 
 [node name="PlanetBody" type="Node3D" unique_id=1042537425]
 script = ExtResource("1")
@@ -10,3 +11,6 @@ config = ExtResource("2_yto4b")
 
 [node name="PlanetChunkManager" type="Node3D" parent="." unique_id=309632835]
 script = ExtResource("2")
+
+[node name="PlanetContentManager" type="Node3D" parent="."]
+script = ExtResource("3")

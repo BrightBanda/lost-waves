@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PlanetLandmarkDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/world/planet/planet_landmark_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://src/world/planet/content/crashed_probe.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"crashed_probe"
+display_name = "Crashed Probe"
+description = "A fractured survey probe half-buried in the regolith."
+scene = ExtResource("2")
+count = 4
+min_spacing = 200.0
+elevation_min = -0.7
+elevation_max = 0.8
+max_slope_degrees = 32.0
+biome_tags = PackedStringArray("rocky", "cold", "dry", "exposed", "mountain")

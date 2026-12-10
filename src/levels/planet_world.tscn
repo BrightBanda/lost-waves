@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://src/player/player.tscn" id="4"]
 [ext_resource type="Resource" path="res://src/data/planet/default_terrain_material.tres" id="5"]
 [ext_resource type="Resource" path="res://src/data/planet/default_biomes.tres" id="6"]
+[ext_resource type="Resource" path="res://src/data/planet/content/default_content.tres" id="7"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -27,6 +28,7 @@ shadow_enabled = true
 [node name="Planet" parent="." unique_id=830288048 instance=ExtResource("2")]
 terrain_material = ExtResource("5")
 biome_set = ExtResource("6")
+content_set = ExtResource("7")
 
 [node name="Player" parent="." unique_id=2140451975 instance=ExtResource("4")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 520, 0)

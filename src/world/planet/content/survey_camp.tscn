@@ -1,0 +1,91 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://src/world/planet/planet_landmark.gd" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="crate"]
+albedo_color = Color(0.48, 0.42, 0.31, 1)
+metallic = 0.2
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="metal"]
+albedo_color = Color(0.36, 0.38, 0.4, 1)
+metallic = 0.65
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="tarp"]
+albedo_color = Color(0.32, 0.4, 0.28, 1)
+roughness = 1.0
+cull_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="lamp"]
+albedo_color = Color(1, 0.7, 0.32, 1)
+emission_enabled = true
+emission = Color(1, 0.48, 0.12, 1)
+emission_energy_multiplier = 3.0
+
+[sub_resource type="BoxShape3D" id="collision"]
+size = Vector3(3.4, 1.7, 3.4)
+
+[sub_resource type="BoxMesh" id="crate_mesh"]
+material = SubResource("crate")
+size = Vector3(1.05, 0.78, 1.05)
+
+[sub_resource type="CylinderMesh" id="mast"]
+material = SubResource("metal")
+top_radius = 0.06
+bottom_radius = 0.12
+height = 3.4
+radial_segments = 7
+
+[sub_resource type="BoxMesh" id="tarp_mesh"]
+material = SubResource("tarp")
+size = Vector3(2.5, 0.08, 2.3)
+
+[sub_resource type="SphereMesh" id="lamp_mesh"]
+material = SubResource("lamp")
+radius = 0.2
+height = 0.4
+radial_segments = 8
+rings = 4
+
+[node name="SurveyCamp" type="Node3D"]
+script = ExtResource("1")
+display_name = "Survey Camp"
+prompt = "Search survey camp"
+beacon_light_path = NodePath("CampLight")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+shape = SubResource("collision")
+
+[node name="CrateA" type="MeshInstance3D" parent="StaticBody3D"]
+transform = Transform3D(0.98, 0.2, 0, -0.2, 0.98, 0, 0, 0, 1, -0.75, 0.4, 0.45)
+mesh = SubResource("crate_mesh")
+
+[node name="CrateB" type="MeshInstance3D" parent="StaticBody3D"]
+transform = Transform3D(0.92, 0, -0.38, 0, 1, 0, 0.38, 0, 0.92, 0.65, 0.4, 0.55)
+mesh = SubResource("crate_mesh")
+
+[node name="CrateC" type="MeshInstance3D" parent="StaticBody3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 1.18, 0.42)
+mesh = SubResource("crate_mesh")
+
+[node name="Mast" type="MeshInstance3D" parent="StaticBody3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.0, 1.7, -1.0)
+mesh = SubResource("mast")
+
+[node name="Tarp" type="MeshInstance3D" parent="StaticBody3D"]
+transform = Transform3D(0.92, 0.38, 0, -0.38, 0.92, 0, 0, 0, 1, -0.1, 1.75, -0.3)
+mesh = SubResource("tarp_mesh")
+
+[node name="Lamp" type="MeshInstance3D" parent="StaticBody3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.0, 3.25, -1.0)
+mesh = SubResource("lamp_mesh")
+
+[node name="CampLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.0, 3.1, -1.0)
+light_color = Color(1, 0.62, 0.28, 1)
+light_energy = 1.6
+omni_range = 9.0

@@ -735,3 +735,69 @@ entry here (newest last) and update the matching feature doc.
 - Spawn-rule payloads are ready for Phase 6 landmarks/resources and Phase 7
   decoration, but no world content consumes them yet.
 
+
+## 2026-12-10 — World generation Phase 6: landmarks, resources and living decor
+
+### Added
+
+- `src/world/planet/planet_landmark_definition.gd` — `PlanetLandmarkDefinition`:
+  reusable scene, global count, spacing, elevation/slope limits and biome tags.
+- `src/world/planet/planet_resource_spawn_definition.gd` —
+  `PlanetResourceSpawnDefinition`: `ResourceDefinition`, scene, count, spacing,
+  elevation/slope limits, biome tags and scale range.
+- `src/world/planet/planet_decor_definition.gd` — `PlanetDecorDefinition`:
+  weighted scene, biome tags, elevation/slope limits and scale range.
+- `src/world/planet/planet_content_set.gd` — `PlanetContentSet`: landmark,
+  resource and decor arrays, spawn-area tuning, stream radii, decor budget and
+  a fingerprint covering all content data.
+- `src/world/planet/planet_content_manager.gd` — `PlanetContentManager`:
+  deterministic global anchors, constrained placement, streamed landmark and
+  deposit loading, per-chunk weighted decor and stable ids.
+- `src/world/planet/planet_landmark.gd` — `PlanetLandmark` `Interactable` with
+  scan prompt, `scanned` signal and pulsing beacon light.
+- `src/world/planet/content/` — handcrafted primitive scenes:
+  `crash_beacon`, `survey_camp`, `crashed_probe`, `scrap_deposit`,
+  `copper_deposit`, `rock_cluster`, `crystal_cluster`, `dead_shrub`,
+  `scrap_debris`.
+- `src/data/planet/content/` — default content set plus landmark, resource and
+  decor definitions, including the dedicated spawn beacon definition.
+- `tools/planet_content_test.gd` / `.tscn` — headless Phase 6 test.
+
+### Changed
+
+- `src/world/planet/planet_mesh_builder.gd` — added public
+  `surface_normal()` so props share the terrain's direction-only normals.
+- `src/world/planet/planet_body.gd` — optional `content_set`, content-manager
+  configuration, immediate content refresh on teleport, and content
+  fingerprinting in `world_fingerprint()`.
+- `src/world/planet/planet_body.tscn` — added the `PlanetContentManager` child.
+- `src/levels/planet_world.tscn` — assigns `default_content.tres`.
+- `docs/PLANET.md`, `docs/PROJECT_STATE.md`, `docs/README.md` — Phase 6
+  architecture, content ids, status, limits, next phase and test command.
+
+### Verification
+
+- `planet_content_test.tscn` — PASSED: valid unique scened definitions; 10
+  deterministic landmarks and 194 resource deposits; elevation/slope/biome-tag
+  and spacing constraints respected; anchors sit on the displaced surface with
+  unique stable ids; spawn beacon 57.9 m from the player spawn; landmarks and
+  deposits load through the existing `PlanetLandmark` / `ResourceNode`
+  contracts; all four decor types appeared in the spawn area and followed biome
+  tags; decor left the spawn point clear; distant deposits unloaded, decor
+  streamed to the opposite pole; returning reloaded exactly the same content
+  ids; same seed reproduced every anchor and a changed seed changed placement.
+- `planet_world.tscn` loads headlessly with 32 chunks and all content systems.
+- Full suite re-run after Phase 6: 16/16 test scenes passed (core, inventory,
+  pickup, smoke, movement, interaction, resource, crafting, suit, radio, planet,
+  planet_movement, planet_chunk, planet_terrain, planet_biome, planet_content).
+
+### Notes
+
+- Initial load with terrain, biomes, anchors and decor is roughly 200–220 ms in
+  the headless test environment.
+- Decor is intentionally simple Godot primitives for this pass. `PackedScene`
+  definitions isolate the asset swap for Blender GLBs later.
+- Landmarks, deposits and decor are streamed deterministically; visited/harvested
+  state is not persisted yet.
+- Efficient instancing/MultiMesh, distance-based density and richer biome props
+  remain Phase 7 work.

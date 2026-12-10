@@ -15,8 +15,11 @@ signal generated(vertex_count: int, triangle_count: int)
 @export var terrain_material: PlanetTerrainMaterial
 ## Optional biome definitions. Empty keeps the single-palette terrain.
 @export var biome_set: PlanetBiomeSet
+## Optional landmark, resource and decoration definitions.
+@export var content_set: PlanetContentSet
 
 @onready var chunk_manager: PlanetChunkManager = $PlanetChunkManager
+@onready var content_manager: PlanetContentManager = $PlanetContentManager
 
 var _noise: PlanetTerrainNoise
 var _biome_map: PlanetBiomeMap
@@ -49,9 +52,18 @@ func generate() -> void:
 		_biome_map if _biome_map.has_biomes() else null,
 		_biome_materials
 	)
+	content_manager.configure(
+		self,
+		config,
+		_noise,
+		_biome_map,
+		content_set,
+		chunk_manager
+	)
 
 	var anchor := to_global(get_surface_point(Vector3.UP))
 	chunk_manager.update_streaming(anchor, true)
+	content_manager.update_streaming(anchor, true)
 
 	var stats := chunk_manager.get_stats()
 	var elapsed_ms := float(Time.get_ticks_usec() - started) / 1000.0
@@ -88,6 +100,8 @@ func get_surface_radius(direction: Vector3) -> float:
 func refresh_chunks(viewer_global_position: Vector3, force: bool = true) -> void:
 	if chunk_manager != null:
 		chunk_manager.update_streaming(viewer_global_position, force)
+	if content_manager != null:
+		content_manager.update_streaming(viewer_global_position, force)
 
 
 ## Environmental sample at a direction: height, elevation, temperature,
@@ -125,6 +139,8 @@ func world_fingerprint() -> String:
 	var text := config.fingerprint()
 	if biome_set != null:
 		text += ":" + biome_set.fingerprint()
+	if content_set != null:
+		text += ":" + content_set.fingerprint()
 	return text.md5_text()
 
 

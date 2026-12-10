@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PlanetDecorDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/world/planet/planet_decor_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://src/world/planet/content/dead_shrub.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"dead_shrub"
+scene = ExtResource("2")
+weight = 1.1
+elevation_min = -0.75
+elevation_max = 0.35
+max_slope_degrees = 22.0
+biome_tags = PackedStringArray("temperate", "open", "wet", "organic")
+scale_min = 0.65
+scale_max = 1.55

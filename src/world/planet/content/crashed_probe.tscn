@@ -1,0 +1,82 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://src/world/planet/planet_landmark.gd" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="hull"]
+albedo_color = Color(0.34, 0.34, 0.36, 1)
+metallic = 0.72
+roughness = 0.42
+
+[sub_resource type="StandardMaterial3D" id="scorch"]
+albedo_color = Color(0.16, 0.13, 0.12, 1)
+metallic = 0.35
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="light"]
+albedo_color = Color(0.32, 0.8, 1, 1)
+emission_enabled = true
+emission = Color(0.15, 0.65, 1, 1)
+emission_energy_multiplier = 3.5
+
+[sub_resource type="BoxShape3D" id="collision"]
+size = Vector3(3.6, 1.4, 2.4)
+
+[sub_resource type="CylinderMesh" id="hull_mesh"]
+material = SubResource("hull")
+top_radius = 0.48
+bottom_radius = 0.7
+height = 2.7
+radial_segments = 10
+
+[sub_resource type="BoxMesh" id="wing"]
+material = SubResource("hull")
+size = Vector3(1.9, 0.1, 1.0)
+
+[sub_resource type="BoxMesh" id="strut"]
+material = SubResource("scorch")
+size = Vector3(0.14, 0.14, 1.1)
+
+[sub_resource type="SphereMesh" id="lamp"]
+material = SubResource("light")
+radius = 0.16
+height = 0.32
+radial_segments = 8
+rings = 4
+
+[node name="CrashedProbe" type="Node3D"]
+script = ExtResource("1")
+display_name = "Crashed Probe"
+prompt = "Inspect wreckage"
+beacon_light_path = NodePath("ProbeLight")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = SubResource("collision")
+
+[node name="Hull" type="MeshInstance3D" parent="StaticBody3D"]
+transform = Transform3D(0.94, 0.34, 0, -0.34, 0.94, 0, 0, 0, 1, 0, 0.72, 0)
+mesh = SubResource("hull_mesh")
+
+[node name="HullCap" type="MeshInstance3D" parent="StaticBody3D"]
+transform = Transform3D(0.86, -0.5, 0, 0.5, 0.86, 0, 0, 0, 1, 1.05, 0.62, 0.65)
+mesh = SubResource("strut")
+
+[node name="WingA" type="MeshInstance3D" parent="StaticBody3D"]
+transform = Transform3D(0.96, 0.28, 0, -0.28, 0.96, 0, 0, 0, 1, -0.9, 0.25, 0.9)
+mesh = SubResource("wing")
+
+[node name="WingB" type="MeshInstance3D" parent="StaticBody3D"]
+transform = Transform3D(0.9, -0.43, 0, 0.43, 0.9, 0, 0, 0, 1, 1.15, 0.22, -0.75)
+mesh = SubResource("wing")
+
+[node name="ProbeLamp" type="MeshInstance3D" parent="StaticBody3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, 1.32, 0.25)
+mesh = SubResource("lamp")
+
+[node name="ProbeLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, 1.45, 0.25)
+light_color = Color(0.2, 0.72, 1, 1)
+light_energy = 1.4
+omni_range = 8.0

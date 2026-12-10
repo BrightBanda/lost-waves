@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PlanetLandmarkDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/world/planet/planet_landmark_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://src/world/planet/content/crash_beacon.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"spawn_beacon"
+display_name = "Distress Beacon"
+description = "A still-powered emergency beacon from a lost survey flight."
+scene = ExtResource("2")
+count = 0
+min_spacing = 0.0
+elevation_min = -0.45
+elevation_max = 0.85
+max_slope_degrees = 26.0
+biome_tags = PackedStringArray("open", "upland", "dry", "rocky", "temperate", "polar")

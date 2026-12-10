@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PlanetLandmarkDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/world/planet/planet_landmark_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://src/world/planet/content/survey_camp.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"survey_camp"
+display_name = "Survey Camp"
+description = "An abandoned field camp, its antenna still listening for a reply."
+scene = ExtResource("2")
+count = 3
+min_spacing = 220.0
+elevation_min = -0.6
+elevation_max = 0.55
+max_slope_degrees = 20.0
+biome_tags = PackedStringArray("temperate", "open", "wet", "upland")

@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="PlanetContentSet" load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://src/world/planet/planet_content_set.gd" id="1"]
+[ext_resource type="Resource" path="res://src/data/planet/content/crash_beacon.tres" id="2"]
+[ext_resource type="Resource" path="res://src/data/planet/content/survey_camp.tres" id="3"]
+[ext_resource type="Resource" path="res://src/data/planet/content/crashed_probe.tres" id="4"]
+[ext_resource type="Resource" path="res://src/data/planet/content/spawn_beacon.tres" id="11"]
+[ext_resource type="Resource" path="res://src/data/planet/content/scrap.tres" id="5"]
+[ext_resource type="Resource" path="res://src/data/planet/content/copper.tres" id="6"]
+[ext_resource type="Resource" path="res://src/data/planet/content/rock_cluster.tres" id="7"]
+[ext_resource type="Resource" path="res://src/data/planet/content/crystal_cluster.tres" id="8"]
+[ext_resource type="Resource" path="res://src/data/planet/content/dead_shrub.tres" id="9"]
+[ext_resource type="Resource" path="res://src/data/planet/content/scrap_debris.tres" id="10"]
+
+[resource]
+script = ExtResource("1")
+landmarks = [ExtResource("2"), ExtResource("3"), ExtResource("4")]
+resources = [ExtResource("5"), ExtResource("6")]
+decor = [ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10")]
+spawn_landmark = ExtResource("11")
+spawn_direction = Vector3(0, 1, 0)
+spawn_landmark_distance = 58.0
+spawn_clear_radius = 8.0
+spawn_resource_count = 2
+spawn_resource_radius_min = 28.0
+spawn_resource_radius_max = 120.0
+landmark_load_radius = 700.0
+resource_load_radius = 320.0
+decor_per_chunk_min = 4
+decor_per_chunk_max = 7
+decor_min_spacing = 2.2

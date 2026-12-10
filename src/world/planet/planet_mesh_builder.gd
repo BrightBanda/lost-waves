@@ -131,6 +131,17 @@ static func face_direction(face: int, u: float, v: float) -> Vector3:
 	return (centre + axis_u * u + axis_v * v).normalized()
 
 
+## Public direction-only surface normal. Landmark, resource and decor placement
+## use this so props sit flush with the same normals the terrain uses.
+static func surface_normal(
+	config: PlanetConfig,
+	direction: Vector3,
+	noise: PlanetTerrainNoise = null
+) -> Vector3:
+	var field := noise if noise != null else PlanetTerrainNoise.new(config)
+	return _surface_normal(config, direction, field)
+
+
 ## Displaced surface point for a direction. Pass an existing noise instance to
 ## avoid rebuilding the seeded noise field while streaming chunks.
 static func surface_point(

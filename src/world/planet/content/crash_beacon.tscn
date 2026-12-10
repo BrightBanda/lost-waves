@@ -1,0 +1,97 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://src/world/planet/planet_landmark.gd" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="metal"]
+albedo_color = Color(0.36, 0.39, 0.43, 1)
+metallic = 0.7
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="dark_metal"]
+albedo_color = Color(0.17, 0.19, 0.22, 1)
+metallic = 0.55
+roughness = 0.65
+
+[sub_resource type="StandardMaterial3D" id="beacon"]
+albedo_color = Color(1, 0.22, 0.12, 1)
+metallic = 0.1
+roughness = 0.25
+emission_enabled = true
+emission = Color(1, 0.12, 0.05, 1)
+emission_energy_multiplier = 4.0
+
+[sub_resource type="StandardMaterial3D" id="panel"]
+albedo_color = Color(0.12, 0.3, 0.42, 1)
+metallic = 0.45
+roughness = 0.35
+
+[sub_resource type="CylinderShape3D" id="collision"]
+height = 5.2
+radius = 0.55
+
+[sub_resource type="CylinderMesh" id="base"]
+material = SubResource("dark_metal")
+top_radius = 0.9
+bottom_radius = 1.25
+height = 0.55
+radial_segments = 10
+
+[sub_resource type="CylinderMesh" id="mast"]
+material = SubResource("metal")
+top_radius = 0.08
+bottom_radius = 0.2
+height = 4.9
+radial_segments = 8
+
+[sub_resource type="SphereMesh" id="lamp"]
+material = SubResource("beacon")
+radius = 0.3
+height = 0.6
+radial_segments = 10
+rings = 5
+
+[sub_resource type="BoxMesh" id="crossbar"]
+material = SubResource("metal")
+size = Vector3(2.2, 0.12, 0.12)
+
+[sub_resource type="BoxMesh" id="solar"]
+material = SubResource("panel")
+size = Vector3(1.5, 0.06, 0.85)
+
+[node name="CrashBeacon" type="Node3D"]
+script = ExtResource("1")
+display_name = "Distress Beacon"
+prompt = "Inspect distress beacon"
+beacon_light_path = NodePath("BeaconLight")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+shape = SubResource("collision")
+
+[node name="Base" type="MeshInstance3D" parent="StaticBody3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, 0)
+mesh = SubResource("base")
+
+[node name="Mast" type="MeshInstance3D" parent="StaticBody3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.0, 0)
+mesh = SubResource("mast")
+
+[node name="CrossBar" type="MeshInstance3D" parent="StaticBody3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.75, 0)
+mesh = SubResource("crossbar")
+
+[node name="TopCap" type="MeshInstance3D" parent="StaticBody3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.35, 0)
+mesh = SubResource("lamp")
+
+[node name="SolarPanel" type="MeshInstance3D" parent="StaticBody3D"]
+transform = Transform3D(0.94, 0.34, 0, -0.34, 0.94, 0, 0, 0, 1, 0.8, 3.45, 0.1)
+mesh = SubResource("solar")
+
+[node name="BeaconLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.35, 0)
+light_color = Color(1, 0.25, 0.12, 1)
+light_energy = 2.0
+omni_range = 12.0
