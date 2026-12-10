@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="PlanetDecorDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/world/planet/planet_decor_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://src/world/planet/content/ice_shard.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"ice_shard"
+scene = ExtResource("2")
+weight = 0.85
+elevation_min = -0.5
+elevation_max = 1.0
+max_slope_degrees = 38.0
+biome_tags = PackedStringArray("polar", "cold", "mountain", "alpine")
+scale_min = 0.65
+scale_max = 1.5
+visibility_distance = 440.0
+collision_radius = 0.0
+cast_shadow = false

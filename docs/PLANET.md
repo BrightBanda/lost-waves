@@ -5,10 +5,10 @@ with the gameplay roadmap in `PROJECT_STATE.md`; the gameplay phases keep their
 own numbering. The authoritative design is
 `DEAD_FREQUENCY_World_Generation_Implementation_Plan.txt`.
 
-**Status: Phases 1–6 complete (sphere, planetary movement, fixed-resolution
-chunk streaming, layered natural terrain, biomes, landmarks/resources and a
-first biome-driven decoration layer). Phase 7 (efficient environmental
-decoration and instancing) is next on this track.**
+**Status: Phases 1–8 complete (sphere, planetary movement, fixed-resolution
+chunk streaming, layered natural terrain, biomes, landmarks/resources,
+batched MultiMesh decoration with distance LOD, and save/restore persistence).
+Phase 9 (profiling and optimization) is next on this track.**
 
 ## Coordinate model
 
@@ -536,21 +536,21 @@ Each prints a `... PASSED` line and exits non-zero on failure.
 - Landmarks, resources and decor are streamed from deterministic anchors; only
   the loaded content exists as nodes. Visited landmarks and harvested deposits
   are not persisted or restored yet.
-- Decor uses individual scene instances rather than `MultiMesh`/batched
-  instancing. Efficient instancing, distance-based density and richer assets are
-  Phase 7 work.
+- Decor is batched into MultiMesh instances with near/far LOD and
+  distance-based visibility ranges. Visited/harvested state is persisted.
+  Profiling, terrain LOD and further optimization remain Phase 9 work.
 - There is still no water, atmosphere, clouds, weather or textured vegetation.
 
-## Next — Phase 7 (environmental decoration)
+## Next — Phase 9 (profiling and optimization)
 
-Phase 6 delivered the first intentionally lightweight decor pass so the planet
-does not read as bare terrain. Phase 7 should deepen it:
+Phase 8 delivered deterministic save/restore for visited landmarks and harvested
+deposits, with world fingerprint validation to reject incompatible states.
+Phase 9 should address profiling and optimization:
 
-- Move common decor to efficient instancing or MultiMesh batches.
-- Add distance-based density and visibility rules beyond chunk streaming.
-- Add more biome-specific props and, where appropriate, handcrafted Blender
-  models behind the existing `PackedScene` definitions.
-- Profile draw calls, node count and chunk load time before adding LOD.
+- Profile terrain generation and streaming; optimize chunk loading and collision.
+- Introduce LOD for terrain meshes if measurements justify it.
+- Test repeated world loading and save compatibility.
+- Optional: background chunk generation if frame-time spikes are measurable.
 
 ## Phase 5+ checklist
 
@@ -580,6 +580,9 @@ does not read as bare terrain. Phase 7 should deepen it:
 - [x] Biome-specific spawn-rule payloads.
 - [x] Deterministic landmarks with biome/slope/elevation/spacing constraints.
 - [x] Deterministic resource deposits using the existing `ResourceNode` contract.
-- [x] Biome-driven rocks, crystals, shrubs and debris with emissive landmark
-      lights.
-- [ ] Instanced/decor LOD, visited/harvest persistence and world optimization.
+- [x] Biome-driven rocks, crystals, shrubs, scrap debris, glow moss and ice shards.
+- [x] MultiMesh batches with near/far LOD, distance-based visibility ranges and
+      per-chunk collision shape baking.
+- [x] Save/restore of visited landmarks and harvested deposits with fingerprint
+      validation.
+- [ ] Profiling, terrain/chunk LOD and world optimization.

@@ -144,6 +144,34 @@ func world_fingerprint() -> String:
 	return text.md5_text()
 
 
+## Persistence ----------------------------------------------------------------
+
+## Saves the entire planet state to a dictionary suitable for JSON/Resources.
+func save_world_state() -> Dictionary:
+	var state: Dictionary = {
+		"generation_version": config.generation_version if config != null else 0,
+		"world_fingerprint": world_fingerprint(),
+		"content": {},
+	}
+	if content_manager != null:
+		state["content"] = content_manager.get_mutable_state()
+	return state
+
+
+## Restores the planet from a saved state dictionary.
+## Returns true if the state was compatible and applied.
+func load_world_state(state: Dictionary) -> bool:
+	if state == null or state.is_empty():
+		return false
+	var saved_fp: String = state.get("world_fingerprint", "")
+	if saved_fp != world_fingerprint():
+		print("PlanetBody: world fingerprint mismatch, cannot restore content state")
+		return false
+	if content_manager != null and state.has("content"):
+		content_manager.apply_mutable_state(state["content"])
+	return true
+
+
 func _make_material() -> Material:
 	return _get_fallback_palette().create_material(config, global_position)
 

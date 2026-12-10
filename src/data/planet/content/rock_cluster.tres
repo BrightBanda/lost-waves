@@ -14,3 +14,7 @@ max_slope_degrees = 52.0
 biome_tags = PackedStringArray()
 scale_min = 0.65
 scale_max = 1.7
+visibility_distance = 520.0
+collision_radius = 0.72
+collision_offset = Vector3(0, 0.32, 0)
+cast_shadow = true

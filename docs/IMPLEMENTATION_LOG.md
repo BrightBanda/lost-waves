@@ -801,3 +801,105 @@ entry here (newest last) and update the matching feature doc.
   state is not persisted yet.
 - Efficient instancing/MultiMesh, distance-based density and richer biome props
   remain Phase 7 work.
+
+## 2026-12-10 — World generation Phase 7: MultiMesh instancing, distance LOD and new biome decor
+
+### Added
+
+- `PlanetDecorDefinition` extended with `visibility_distance`, `collision_radius`,
+  `collision_offset` and `cast_shadow` fields for rendering and collision tuning.
+- `PlanetContentSet` extended with `decor_near_distance` and `decor_far_stride`
+  for LOD control.
+- `src/world/planet/content/glow_moss.tscn` and `ice_shard.tscn` — two new
+  biome-specific decor scenes with emissive materials.
+- `src/data/planet/content/glow_moss.tres` and `ice_shard.tres` — definitions
+  for wetland/temperate and polar/alpine biomes respectively.
+
+### Changed
+
+- `src/world/planet/planet_content_manager.gd` — full decor pipeline rewrite:
+  - Decor placements are recorded per loaded chunk with transform, scale,
+    normal and definition.
+  - `_build_decor_batches()` groups records by definition, bakes a single
+    `ArrayMesh` per decor type via `SurfaceTool`, and creates two
+    `MultiMeshInstance3D` nodes: a full-detail "near" batch (visible up to
+    `decor_near_distance`) and a sparse "far" batch (every
+    `decor_far_stride` record, visible from `decor_near_distance` to the
+    definition's `visibility_distance`).
+  - Per-chunk `StaticBody3D` with batched `SphereShape3D` collisions for any
+    decor with `collision_radius > 0`.
+  - Visibility ranges on `MultiMeshInstance3D` implement GPU-side culling.
+  - `_bake_decor_mesh()` extracts and merges meshes from the source scene,
+    preserving materials.
+- `tools/planet_content_test.gd` — new assertions for MultiMesh batches,
+  instance counts, visibility ranges, surface materials and collision shape
+  counts.
+- `docs/PLANET.md`, `docs/PROJECT_STATE.md`, `docs/README.md` — Phase 7
+  architecture, content ids, status, limits, next phase and test command.
+
+### Verification
+
+- `planet_content_test.tscn` — PASSED: 6 decor types in the spawn area,
+  batched MultiMesh rendering, near-instance counts match record counts,
+  far batches generated (91 in the default run), collidable decor contributes
+  chunk collisions, every batch has instances, a visibility range and surface
+  materials.
+- Full suite re-run after Phase 7: **16/16 test scenes passed**.
+- `planet_world.tscn` loads headlessly with 32 chunks and all content systems.
+- Initial load with terrain, biomes, landmarks, resources and batched decor:
+  roughly **210–230 ms** in the headless test environment.
+
+### Notes
+
+- Decor remains deterministic: same world seed reproduces identical transforms
+  and LOD assignments.
+- `glow_moss` and `ice_shard` are simple primitive scenes; Blender GLB swaps
+  are isolated to the `PackedScene` definition.
+- Visited landmark and harvested deposit persistence is not implemented yet.
+
+## 2026-12-10 — World generation Phase 8: save/restore persistence and fingerprint validation
+
+### Added
+
+- `PlanetContentManager.get_mutable_state()` — collects `visited`/`scan_count`
+  from loaded `PlanetLandmark` nodes and `available_quantity`/`_respawn_left`
+  from loaded `ResourceNode` nodes.
+- `PlanetContentManager.apply_mutable_state()` — reapplies saved state to
+  currently loaded content nodes.
+- `PlanetBody.save_world_state()` — returns a dictionary containing the
+  generation version, world fingerprint and content mutable state.
+- `PlanetBody.load_world_state()` — validates the fingerprint against the
+  current world and applies content state; returns `false` on mismatch.
+- `tools/planet_persistence_test.gd` / `.tscn` — headless Phase 8 test covering
+  save/restore of visited landmarks and harvested deposits, fingerprint
+  validation, and regeneration anchor stability.
+
+### Changed
+
+- `src/world/planet/planet_content_manager.gd` — added mutable state API.
+- `src/world/planet/planet_body.gd` — added save/restore API and fingerprint
+  validation.
+- `docs/PLANET.md`, `docs/PROJECT_STATE.md`, `docs/README.md` — Phase 8
+  architecture, content ids, status, limits, next phase and test command.
+
+### Verification
+
+- `planet_persistence_test.tscn` — PASSED: landmark visited state and scan
+  count restored; resource quantity and respawn timer restored; fingerprint
+  mismatch correctly rejects incompatible saves; regeneration preserves world
+  fingerprint and content anchor positions.
+- Full suite re-run after Phase 8: **17/17 test scenes passed** (core,
+  inventory, pickup, smoke, movement, interaction, resource, crafting, suit,
+  radio, planet, planet_movement, planet_chunk, planet_terrain, planet_biome,
+  planet_content, planet_persistence).
+- `planet_world.tscn` loads headlessly with all systems active.
+- Initial load with terrain, biomes, landmarks, resources, batched decor and
+  persistence APIs: roughly **210–240 ms** in the headless test environment.
+
+### Notes
+
+- Persistence is opt-in: call `save_world_state()` on world unload and
+  `load_world_state()` after regeneration.
+- Fingerprint includes config, biome set and content set, so any change to
+  terrain, biome ranges or content definitions invalidates saves.
+- Profiling, terrain/chunk LOD and further optimization remain Phase 9 work.

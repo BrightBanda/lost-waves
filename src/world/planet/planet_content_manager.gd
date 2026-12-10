@@ -24,6 +24,8 @@ var _chunk_manager: PlanetChunkManager
 var _anchors: Array[Dictionary] = []
 var _loaded: Dictionary = {}  # StringName -> Node3D
 var _decor_chunks: Dictionary = {}  # Vector3i -> Node3D
+var _decor_records: Dictionary = {}  # Vector3i -> Array[Dictionary]
+var _decor_meshes: Dictionary = {}  # StringName -> Mesh
 var _viewer: Node3D
 var _stream_timer: float = 0.0
 var _configured: bool = false
@@ -117,6 +119,8 @@ func clear_content() -> void:
 				remove_child(container)
 			container.queue_free()
 	_decor_chunks.clear()
+	_decor_records.clear()
+	_decor_meshes.clear()
 	_anchors.clear()
 	_configured = false
 
@@ -153,28 +157,42 @@ func get_decor_chunk_count() -> int:
 
 func get_loaded_decor_count() -> int:
 	var count := 0
-	for container in _decor_chunks.values():
-		count += container.get_child_count()
+	for records in _decor_records.values():
+		count += (records as Array).size()
 	return count
 
 
 func get_decor_ids() -> PackedStringArray:
 	var ids := PackedStringArray()
 	for record in get_decor_records():
-		ids.append(record["id"])
+		ids.append(String(record["id"]))
 	return ids
 
 
 func get_decor_records() -> Array[Dictionary]:
 	var records: Array[Dictionary] = []
+	for chunk_records in _decor_records.values():
+		for record in chunk_records:
+			records.append(record)
+	return records
+
+
+func get_decor_batches() -> Array[MultiMeshInstance3D]:
+	var batches: Array[MultiMeshInstance3D] = []
 	for container in _decor_chunks.values():
 		for child in container.get_children():
-			records.append({
-				"id": String(child.get_meta("content_id", &"")),
-				"biome_id": child.get_meta("biome_id", &""),
-				"position": (child as Node3D).position,
-			})
-	return records
+			if child is MultiMeshInstance3D:
+				batches.append(child as MultiMeshInstance3D)
+	return batches
+
+
+func get_decor_collision_count() -> int:
+	var count := 0
+	for container in _decor_chunks.values():
+		for child in container.get_children():
+			if child is StaticBody3D:
+				count += child.get_child_count()
+	return count
 
 
 func _generate_anchors() -> void:
@@ -381,6 +399,7 @@ func _sync_decor_chunks() -> void:
 			continue
 		var container: Node3D = _decor_chunks[coord]
 		_decor_chunks.erase(coord)
+		_decor_records.erase(coord)
 		if is_instance_valid(container):
 			if container.get_parent() == self:
 				remove_child(container)
@@ -397,6 +416,8 @@ func _build_decor_chunk(coord: Vector3i) -> void:
 	container.name = "Decor_%d_%d_%d" % [coord.x, coord.y, coord.z]
 	add_child(container)
 	_decor_chunks[coord] = container
+	var records: Array[Dictionary] = []
+	_decor_records[coord] = records
 
 	var max_decor := _content_set.decor_per_chunk_max
 	var min_decor := mini(_content_set.decor_per_chunk_min, max_decor)
@@ -435,23 +456,181 @@ func _build_decor_chunk(coord: Vector3i) -> void:
 		if close:
 			continue
 
-		var node := definition.scene.instantiate() as Node3D
-		if node == null:
-			continue
-		node.name = "%s_%d" % [definition.id, placed]
-		node.position = sample["position"] as Vector3
-		node.basis = _basis_for_up(
-			sample["normal"] as Vector3, rng.randf_range(0.0, TAU)
+		var scale := rng.randf_range(definition.scale_min, definition.scale_max)
+		var transform := _decor_transform(
+			sample, rng.randf_range(0.0, TAU), scale
 		)
-		node.scale = Vector3.ONE * rng.randf_range(
-			definition.scale_min, definition.scale_max
-		)
-		node.set_meta("content_id", definition.id)
-		node.set_meta("content_kind", &"decor")
-		node.set_meta("biome_id", sample["biome_id"])
-		container.add_child(node)
+		records.append({
+			"id": definition.id,
+			"biome_id": sample["biome_id"],
+			"position": sample["position"],
+			"normal": sample["normal"],
+			"scale": scale,
+			"transform": transform,
+			"definition": definition,
+		})
 		positions.append(sample["position"])
 		placed += 1
+
+	if records.is_empty():
+		return
+	_build_decor_batches(container, records)
+
+
+func _build_decor_batches(
+	container: Node3D,
+	records: Array[Dictionary]
+) -> void:
+	var groups := {}
+	for record in records:
+		var definition: PlanetDecorDefinition = record["definition"]
+		if not groups.has(definition.id):
+			groups[definition.id] = []
+		groups[definition.id].append(record)
+
+	for id in groups:
+		var group: Array = groups[id]
+		var definition: PlanetDecorDefinition = group[0]["definition"]
+		var mesh := _get_decor_mesh(definition)
+		if mesh != null:
+			var visibility := definition.visibility_distance
+			if visibility <= 0.0:
+				visibility = 1000000.0
+			var near_end := minf(_content_set.decor_near_distance, visibility)
+			_add_decor_batch(container, definition, mesh, group, 0.0, near_end)
+			if visibility > near_end + 0.01:
+				var far: Array[Dictionary] = []
+				var stride := maxi(_content_set.decor_far_stride, 2)
+				for index in range(0, group.size(), stride):
+					far.append(group[index])
+				if not far.is_empty():
+					_add_decor_batch(
+						container, definition, mesh, far, near_end, visibility
+					)
+		if definition.collision_radius > 0.0:
+			_add_decor_collisions(container, definition, group)
+
+
+func _add_decor_batch(
+	container: Node3D,
+	definition: PlanetDecorDefinition,
+	mesh: Mesh,
+	records: Array,
+	range_begin: float,
+	range_end: float
+) -> void:
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = mesh
+	multimesh.instance_count = records.size()
+	for index in records.size():
+		multimesh.set_instance_transform(
+			index, records[index]["transform"] as Transform3D
+		)
+
+	var node := MultiMeshInstance3D.new()
+	node.name = "Batch_%s_%s" % [
+		definition.id, "far" if range_begin > 0.0 else "near"
+	]
+	node.multimesh = multimesh
+	node.cast_shadow = (
+		GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if definition.cast_shadow
+		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	)
+	if range_begin > 0.0:
+		node.visibility_range_begin = range_begin
+	if range_end > 0.0:
+		node.visibility_range_end = range_end
+	node.set_meta("content_id", definition.id)
+	node.set_meta("content_kind", &"decor")
+	node.set_meta("lod", "far" if range_begin > 0.0 else "near")
+	container.add_child(node)
+
+
+func _add_decor_collisions(
+	container: Node3D,
+	definition: PlanetDecorDefinition,
+	records: Array
+) -> void:
+	var body := StaticBody3D.new()
+	body.name = "Collision_%s" % definition.id
+	body.set_meta("content_kind", &"decor_collision")
+	container.add_child(body)
+	for record in records:
+		var transform := record["transform"] as Transform3D
+		var scale := float(record["scale"])
+		var shape := SphereShape3D.new()
+		shape.radius = definition.collision_radius * scale
+		var collision := CollisionShape3D.new()
+		collision.shape = shape
+		collision.transform = Transform3D(
+			Basis.IDENTITY, transform * definition.collision_offset
+		)
+		body.add_child(collision)
+
+
+func _decor_transform(
+	sample: Dictionary,
+	yaw: float,
+	scale: float
+) -> Transform3D:
+	var basis := _basis_for_up(sample["normal"] as Vector3, yaw)
+	basis = basis.scaled(Vector3.ONE * scale)
+	return Transform3D(basis, sample["position"] as Vector3)
+
+
+func _get_decor_mesh(definition: PlanetDecorDefinition) -> Mesh:
+	if _decor_meshes.has(definition.id):
+		return _decor_meshes[definition.id] as Mesh
+	var mesh := _bake_decor_mesh(definition.scene)
+	_decor_meshes[definition.id] = mesh
+	return mesh
+
+
+func _bake_decor_mesh(scene: PackedScene) -> ArrayMesh:
+	if scene == null:
+		return null
+	var root := scene.instantiate()
+	var parts: Array[Dictionary] = []
+	_collect_mesh_parts(root, Transform3D.IDENTITY, parts)
+	var output := ArrayMesh.new()
+	for part in parts:
+		var source: Mesh = part["mesh"]
+		var surface: int = part["surface"]
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		tool.append_from(source, surface, part["transform"] as Transform3D)
+		var material: Material = part["material"]
+		if material == null:
+			material = source.surface_get_material(surface)
+		if material != null:
+			tool.set_material(material)
+		tool.commit(output)
+	root.free()
+	return output if output.get_surface_count() > 0 else null
+
+
+func _collect_mesh_parts(
+	node: Node,
+	parent_transform: Transform3D,
+	parts: Array[Dictionary]
+) -> void:
+	var transform := parent_transform
+	if node is Node3D:
+		transform = parent_transform * (node as Node3D).transform
+	if node is MeshInstance3D:
+		var instance := node as MeshInstance3D
+		if instance.mesh != null:
+			for surface in instance.mesh.get_surface_count():
+				parts.append({
+					"mesh": instance.mesh,
+					"surface": surface,
+					"transform": transform,
+					"material": instance.material_override,
+				})
+	for child in node.get_children():
+		_collect_mesh_parts(child, transform, parts)
 
 
 func _choose_decor(
@@ -585,3 +764,55 @@ func _find_viewer() -> Node3D:
 
 func _on_streaming_updated(_loaded_count: int, _collision_count: int) -> void:
 	_sync_decor_chunks()
+
+
+## Save/restore ---------------------------------------------------------------
+
+## Collects mutable state from currently loaded content.
+func get_mutable_state() -> Dictionary:
+	var state: Dictionary = {"landmarks": {}, "resources": {}}
+	for node in _loaded.values():
+		var kind: StringName = node.get_meta("content_kind", &"")
+		var id: StringName = node.get_meta("content_id", &"")
+		if kind == KIND_LANDMARK and node is PlanetLandmark:
+			var landmark := node as PlanetLandmark
+			state["landmarks"][id] = {
+				"visited": landmark.visited,
+				"scan_count": landmark.scan_count,
+			}
+		elif kind == KIND_RESOURCE and node is ResourceNode:
+			var resource := node as ResourceNode
+			state["resources"][id] = {
+				"available_quantity": resource.available_quantity,
+				"respawn_left": resource._respawn_left,
+			}
+	return state
+
+
+## Applies saved mutable state to existing loaded content.
+func apply_mutable_state(state: Dictionary) -> void:
+	if state == null or state.is_empty():
+		return
+	var landmark_state: Dictionary = state.get("landmarks", {})
+	var resource_state: Dictionary = state.get("resources", {})
+	for node in _loaded.values():
+		var kind: StringName = node.get_meta("content_kind", &"")
+		var id: StringName = node.get_meta("content_id", &"")
+		if kind == KIND_LANDMARK and node is PlanetLandmark:
+			if landmark_state.has(id):
+				var data: Dictionary = landmark_state[id]
+				var landmark := node as PlanetLandmark
+				landmark.visited = data.get("visited", false)
+				landmark.scan_count = data.get("scan_count", 0)
+		elif kind == KIND_RESOURCE and node is ResourceNode:
+			if resource_state.has(id):
+				var data: Dictionary = resource_state[id]
+				var resource := node as ResourceNode
+				resource.available_quantity = data.get("available_quantity", -1)
+				resource._respawn_left = data.get("respawn_left", 0.0)
+				resource._update_label()
+				if resource.available_quantity <= 0:
+					resource.visible = false
+				else:
+					resource.visible = true
+

@@ -257,6 +257,43 @@ func _test_body(
 		decor_types.size() >= 2,
 		"the spawn area contains more than one decor type (%d)" % decor_types.size()
 	)
+
+	var batches := manager.get_decor_batches()
+	var near_instances := 0
+	var far_batches := 0
+	var batches_valid := true
+	for batch in batches:
+		if batch.multimesh == null or batch.multimesh.instance_count <= 0:
+			batches_valid = false
+			continue
+		var mesh := batch.multimesh.mesh
+		if mesh == null or mesh.get_surface_count() <= 0:
+			batches_valid = false
+			continue
+		for surface in mesh.get_surface_count():
+			if mesh.surface_get_material(surface) == null:
+				batches_valid = false
+		if batch.visibility_range_end <= 0.0:
+			batches_valid = false
+		if batch.visibility_range_begin > 0.0:
+			far_batches += 1
+		else:
+			near_instances += batch.multimesh.instance_count
+	_check(batches.size() > 0, "decor is rendered through MultiMesh batches")
+	_check(batches_valid, "every decor batch has instances and a visibility range")
+	_check(
+		near_instances == manager.get_loaded_decor_count(),
+		"every decor record has exactly one full-detail instance"
+	)
+	_check(
+		far_batches > 0,
+		"distant decor uses sparse far-detail batches (%d)" % far_batches
+	)
+	_check(
+		manager.get_decor_collision_count() > 0,
+		"collidable decor contributes batched chunk collisions"
+	)
+
 	var decor_clearance := true
 	for record in manager.get_decor_records():
 		if (

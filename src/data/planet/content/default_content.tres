@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="PlanetContentSet" load_steps=12 format=3]
+[gd_resource type="Resource" script_class="PlanetContentSet" load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://src/world/planet/planet_content_set.gd" id="1"]
 [ext_resource type="Resource" path="res://src/data/planet/content/crash_beacon.tres" id="2"]
@@ -11,12 +11,14 @@
 [ext_resource type="Resource" path="res://src/data/planet/content/crystal_cluster.tres" id="8"]
 [ext_resource type="Resource" path="res://src/data/planet/content/dead_shrub.tres" id="9"]
 [ext_resource type="Resource" path="res://src/data/planet/content/scrap_debris.tres" id="10"]
+[ext_resource type="Resource" path="res://src/data/planet/content/glow_moss.tres" id="12"]
+[ext_resource type="Resource" path="res://src/data/planet/content/ice_shard.tres" id="13"]
 
 [resource]
 script = ExtResource("1")
 landmarks = [ExtResource("2"), ExtResource("3"), ExtResource("4")]
 resources = [ExtResource("5"), ExtResource("6")]
-decor = [ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10")]
+decor = [ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10"), ExtResource("12"), ExtResource("13")]
 spawn_landmark = ExtResource("11")
 spawn_direction = Vector3(0, 1, 0)
 spawn_landmark_distance = 58.0
@@ -29,3 +31,5 @@ resource_load_radius = 320.0
 decor_per_chunk_min = 4
 decor_per_chunk_max = 7
 decor_min_spacing = 2.2
+decor_near_distance = 240.0
+decor_far_stride = 2

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="PlanetDecorDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/world/planet/planet_decor_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://src/world/planet/content/glow_moss.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"glow_moss"
+scene = ExtResource("2")
+weight = 1.0
+elevation_min = -0.85
+elevation_max = 0.2
+max_slope_degrees = 18.0
+biome_tags = PackedStringArray("wet", "organic", "temperate", "open")
+scale_min = 0.7
+scale_max = 1.5
+visibility_distance = 320.0
+collision_radius = 0.0
+cast_shadow = false

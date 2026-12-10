@@ -19,6 +19,15 @@ extends Resource
 @export var scale_min: float = 0.65
 @export var scale_max: float = 1.35
 
+@export_group("Rendering")
+## Distance at which this decor type stops rendering. Smaller props can cull
+## sooner, which is the distance-based density tier. 0 means no limit.
+@export var visibility_distance: float = 480.0
+## Optional spherical collision radius at the prop's local origin.
+@export var collision_radius: float = 0.0
+@export var collision_offset: Vector3 = Vector3(0.0, 0.32, 0.0)
+@export var cast_shadow: bool = false
+
 
 func is_valid() -> bool:
 	return (
@@ -30,6 +39,8 @@ func is_valid() -> bool:
 		and max_slope_degrees <= 89.0
 		and scale_min > 0.0
 		and scale_min <= scale_max
+		and visibility_distance >= 0.0
+		and collision_radius >= 0.0
 	)
 
 
@@ -44,6 +55,10 @@ func fingerprint() -> String:
 		biome_tags,
 		scale_min,
 		scale_max,
+		visibility_distance,
+		collision_radius,
+		collision_offset,
+		cast_shadow,
 		scene.resource_path if scene != null else "",
 	]:
 		text += str(part) + ":"

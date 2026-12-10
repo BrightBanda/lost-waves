@@ -14,3 +14,6 @@ max_slope_degrees = 22.0
 biome_tags = PackedStringArray("temperate", "open", "wet", "organic")
 scale_min = 0.65
 scale_max = 1.55
+visibility_distance = 340.0
+collision_radius = 0.0
+cast_shadow = false

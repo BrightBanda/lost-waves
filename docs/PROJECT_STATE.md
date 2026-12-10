@@ -4,7 +4,7 @@ Read this first when asked "what's next". It is a short snapshot of the
 roadmap, current state and commands; it does not replace the feature docs or
 `IMPLEMENTATION_LOG.md`.
 
-Last updated: 2026-12-10 (planet Phase 6 complete; gameplay Phase 6 next)
+Last updated: 2026-12-10 (planet Phase 8 complete; gameplay Phase 6 next)
 
 ## Current status
 
@@ -54,8 +54,9 @@ ladder alongside the gameplay phases above. See `docs/PLANET.md`.
 | 4 — Natural terrain | **Done** |
 | 5 — Biomes | **Done** |
 | 6 — Landmarks/resources | **Done** |
-| 7 — Decoration / instancing | **Next on this track** |
-| 8 — Persistence/optimization | Not started |
+| 7 — Decoration / instancing | **Done** |
+| 8 — Persistence / save-restore | **Done** |
+| 9 — Profiling / optimization | **Next on this track** |
 
 Delivered: `PlanetConfig`, deterministic layered continental/mountain/detail
 noise, welded cube-sphere reference mesh, fixed-resolution chunk streaming
@@ -64,11 +65,13 @@ unloading, selective per-chunk collision, matching seam positions and normals),
 an elevation/slope terrain shader palette, deterministic biome resources with
 temperature/moisture fields, per-biome chunk materials and spawn-rule payloads,
 deterministic landmarks and resource deposits, biome-driven decor (rocks,
-crystals, shrubs and scrap) with pulsing landmark lights, a separate prototype
-world `src/levels/planet_world.tscn`, and an optional planetary mode on the
-existing player (radial gravity, surface alignment, tangent movement, planetary
-jump). The flat `game_world.tscn` and all gameplay phases are unchanged;
-`run/main_scene` still points at the flat world.
+crystals, shrubs, scrap, glow moss and ice shards) batched into MultiMesh
+with near/far LOD and distance-based visibility, save/restore of visited
+landmarks and harvested deposits via world fingerprint validation, a separate
+prototype world `src/levels/planet_world.tscn`, and an optional planetary mode
+on the existing player (radial gravity, surface alignment, tangent movement,
+planetary jump). The flat `game_world.tscn` and all gameplay phases are
+unchanged; `run/main_scene` still points at the flat world.
 
 
 ## Roadmap quick reference
@@ -134,7 +137,7 @@ jump). The flat `game_world.tscn` and all gameplay phases are unchanged;
   `resource:<definition>:<index>`; loaded nodes expose these ids.
 - Landmark ids: `crash_beacon`, `survey_camp`, `crashed_probe`; resource spawn
   ids: `scrap`, `copper`; decor ids: `rock_cluster`, `crystal_cluster`,
-  `dead_shrub`, `scrap_debris`.
+  `dead_shrub`, `scrap_debris`, `glow_moss`, `ice_shard`.
 - Terrain palette: `src/data/planet/default_terrain_material.tres`.
 - Biome set: `src/data/planet/default_biomes.tres`.
 - Biome ids: `polar`, `alpine`, `desert`, `wetland`, `highland`, `plains`.
@@ -162,6 +165,7 @@ godot --headless --path . res://tools/planet_chunk_test.tscn
 godot --headless --path . res://tools/planet_terrain_test.tscn
 godot --headless --path . res://tools/planet_biome_test.tscn
 godot --headless --path . res://tools/planet_content_test.tscn
+godot --headless --path . res://tools/planet_persistence_test.tscn
 ```
 
 Each prints `... PASSED` and exits non-zero on failure.
@@ -192,10 +196,9 @@ Each prints `... PASSED` and exits non-zero on failure.
 
 ## Next actions
 
-1. Planet track: Phase 7 — efficient decor instancing/MultiMesh, distance-based
-   density, additional biome props and optional handcrafted Blender models.
-   Phase 6 already consumes the spawn rules and makes the environment readable.
-   See `docs/PLANET.md`.
+1. Planet track: Phase 9 — profile terrain generation and streaming, optimize
+   chunk loading and collision, add terrain LOD if justified. Phase 8 already
+   delivers save/restore with fingerprint validation. See `docs/PLANET.md`.
 2. Gameplay track: Phase 6 — exploration/discovery grid, map rendering, radar
    display, scanning rules. Activating a relay reveals new map terrain without
    automatically identifying every hazard.

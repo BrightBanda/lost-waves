@@ -31,6 +31,10 @@ extends Resource
 @export var decor_per_chunk_min: int = 3
 @export var decor_per_chunk_max: int = 6
 @export var decor_min_spacing: float = 2.0
+## Full-detail decor is drawn inside this radius, in metres.
+@export var decor_near_distance: float = 240.0
+## Every Nth decoration is kept in the cheaper far batch.
+@export_range(2, 8, 1) var decor_far_stride: int = 2
 
 
 func is_valid() -> bool:
@@ -57,6 +61,8 @@ func is_valid() -> bool:
 		or decor_per_chunk_min < 0
 		or decor_per_chunk_max < decor_per_chunk_min
 		or decor_min_spacing < 0.0
+		or decor_near_distance < 0.0
+		or decor_far_stride < 2
 	):
 		return false
 	return (
@@ -69,7 +75,7 @@ func is_valid() -> bool:
 func fingerprint() -> String:
 	var text := "spawn:"
 	text += spawn_landmark.fingerprint() if spawn_landmark != null else "none"
-	text += ":%s:%s:%s:%s:%s:%s:%s:%s:%s|" % [
+	text += ":%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s|" % [
 		spawn_direction,
 		spawn_landmark_distance,
 		spawn_clear_radius,
@@ -79,6 +85,8 @@ func fingerprint() -> String:
 		landmark_load_radius,
 		resource_load_radius,
 		decor_min_spacing,
+		decor_near_distance,
+		decor_far_stride,
 	]
 	for landmark in landmarks:
 		if landmark != null:
