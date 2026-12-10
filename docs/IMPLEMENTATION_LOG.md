@@ -473,3 +473,144 @@ entry here (newest last) and update the matching feature doc.
 - Stable `station_id` on `RadioStationDefinition` enables save/load and
   network registry without fragile node paths.
 
+## 2026-12-10 — World generation Phase 1: spherical planet prototype
+
+### Added
+
+- `src/world/planet/planet_config.gd` — `PlanetConfig` resource: generation
+  version, seed, radius, resolution, amplitude, noise frequency/octaves,
+  collision resolution, `fingerprint()`.
+- `src/world/planet/planet_terrain_noise.gd` — `PlanetTerrainNoise`
+  deterministic direction-sampled displacement using `FastNoiseLite`.
+- `src/world/planet/planet_mesh_builder.gd` — `PlanetMeshBuilder`: six-face
+  cube-sphere, welded shared edges/corners, outward smooth normals, Godot
+  clockwise winding, collision faces.
+- `src/world/planet/planet_body.gd` / `.tscn` — `PlanetBody` scene node that
+  builds mesh and `ConcavePolygonShape3D` collision on ready.
+- `src/data/planet/default_planet.tres` — seed 1337, radius 500 m, resolution
+  32, amplitude 12 m.
+- `src/levels/planet_world.tscn` / `.gd` — prototype planet scene; places the
+  player on the surface. Not the project main scene.
+- `tools/planet_test.gd` / `.tscn` — headless geometry test: six faces,
+  welding, watertightness, normals, determinism, seed sensitivity, collision
+  and player landing.
+
+### Notes
+
+- Face edges and corners are welded by quantizing the direction at `1e-5`.
+- Normals are accumulated from welded triangles, so seams do not shade
+  differently.
+- Triangles are wound counter-clockwise for outward normals and then reversed
+  because Godot treats clockwise triangles as front faces. Without this the
+  one-sided collision lets the player fall through the sphere.
+- No UVs; the material is triplanar-capable to avoid cube-sphere UV seams.
+- Measured at resolution 32: 6,146 vertices, 12,288 triangles, ~50–60 ms.
+- `run/main_scene` is unchanged; the flat `game_world.tscn` remains playable.
+
+## 2026-12-10 — World generation Phase 2: planetary movement and gravity
+
+### Changed
+
+- `src/player/player.gd` — optional `planet` reference with `planets` group
+  fallback; radial `up`; surface-aligned basis with heading preservation;
+  tangent-plane accelerate/decelerate; gravity along `-up`; planetary jump
+  helpers; `snap_to_surface()` and `set_spawn_transform()`.
+- `src/core/resources/scripts/movement_data.gd` — added
+  `planet_orientation_speed` (18) and `planet_ground_stick_speed` (1 m/s).
+- `src/core/components/first_person_camera.gd` — yaw uses
+  `rotate_object_local(UP)` so it turns around the local up; head bob measures
+  tangent speed.
+- `src/player/states/jump_state.gd` — uses `launch()`, `cut_jump()` and
+  `get_vertical_speed()` instead of `velocity.y`.
+- `src/world/planet/planet_body.gd` — joins the `planets` group.
+- `src/levels/planet_world.gd` — wires the planet, snaps the player to the
+  surface and registers the spawn transform.
+
+### Added
+
+- `tools/planet_movement_test.gd` / `.tscn` — headless planetary movement
+  test: initial alignment, full great-circle circumnavigation across cube
+  faces, surface contact, continuity and planetary jump.
+
+### Verification
+
+- `godot --headless --path . --import` — registered the new global classes.
+- All existing gameplay tests pass unchanged: core, smoke, movement,
+  interaction, inventory, pickup, resource, crafting, suit, radio.
+- `planet_test.tscn` — PASSED: six faces, welded/watertight mesh, unit outward
+  normals, deterministic seed, collision, player lands on the surface.
+- `planet_movement_test.tscn` — PASSED: 580 frames / 96.3 m circumnavigation
+  on a 15 m planet, 4 faces, returned within 2.29 m, grounded every frame,
+  max radial error 0.02 m, max body lag 7°, jump clears 0.86 m.
+
+### Notes
+
+- Flat levels (`game_world.tscn`, `test_world.tscn`, `playground.tscn`) do not
+  reference a planet, so they keep the original global-Y controller path.
+- Planetary gravity is radial toward the `PlanetBody` origin; `up` is the
+  opposite direction. `up_direction` is radial so slope limits stay meaningful.
+- The body aligns to the floor normal when grounded and to radial up in the
+  air, with the current heading projected onto the tangent plane.
+- Chunking, layered terrain, biomes, landmarks and persistence remain later
+  phases; see `docs/PLANET.md`.
+
+## 2026-12-10 — World generation Phase 3: fixed-resolution chunk streaming
+
+### Added
+
+- `src/world/planet/planet_chunk.gd` — `PlanetChunk`: one fixed-resolution
+  chunk with a chunk-local `ArrayMesh`, lazy `ConcavePolygonShape3D` collision,
+  and collision removal without unloading the visual mesh.
+- `src/world/planet/planet_chunk_manager.gd` — `PlanetChunkManager`: stable
+  `Vector3i(face, chunk_x, chunk_y)` keys, lookup of chunk centres, nearest-chunk
+  detection, visual load radius, collision radius, viewer tracking through
+  `viewer_path` or the `players` group, and load/unload bookkeeping.
+- `tools/planet_chunk_test.gd` / `.tscn` — headless Phase 3 test.
+
+### Changed
+
+- `src/world/planet/planet_mesh_builder.gd` — added `face_direction()`,
+  `surface_point()`, `build_chunk()` and direction-only finite-difference
+  normals. The Phase 1 full-mesh builder remains for reference tests.
+- `src/world/planet/planet_body.gd` — now owns a `PlanetChunkManager`, loads the
+  initial chunk ring, reports loaded totals, and exposes `refresh_chunks()`.
+- `src/world/planet/planet_body.tscn` — replaced the single mesh/static body
+  with the chunk manager.
+- `src/world/planet/planet_config.gd` — added `chunks_per_face` and
+  `chunk_resolution`, plus `chunked_face_resolution()`. The fingerprint now
+  includes the chunk layout. Removed the obsolete `collision_resolution`
+  setting; chunk collision uses the chunk resolution.
+- `src/data/planet/default_planet.tres` — explicit 4×4 chunks per face and
+  8 cells per chunk edge (32 samples across a face).
+- `src/levels/planet_world.gd` — preloads chunks at the player spawn.
+- `tools/planet_test.gd` — validates chunk-manager collision instead of the old
+  single collision shape.
+- `docs/PLANET.md`, `docs/PROJECT_STATE.md`, `docs/README.md` — Phase 3
+  architecture, limits, status, chunk coordinates and test command.
+
+### Verification
+
+- `godot --headless --path . --import` — new classes registered, no parse
+  errors.
+- `planet_chunk_test.tscn` — PASSED: all 54 test chunks valid, 866 shared grid
+  samples covered, seam positions within 0.00001 m, seam normals within 0.0000°,
+  33 chunks loaded / 9 with collision, old viewer chunk unloaded after moving to
+  the opposite pole, same chunk set and vertices after returning, three repeated
+  load/unload cycles consistent, player rests on streamed collision.
+- `planet_test.tscn` — PASSED with chunked `PlanetBody`.
+- `planet_movement_test.tscn` — PASSED unchanged on chunked collision:
+  580 frames / 96.3 m, 4 faces, return within 2.28 m, grounded every frame.
+- Full suite passes: core, smoke, movement, interaction, inventory, pickup,
+  resource, crafting, suit, radio, planet, planet_movement, planet_chunk.
+- Main scene still loads; only the pre-existing radio-station
+  `InteractionArea` warnings remain.
+
+### Notes
+
+- Chunk meshes are local to their displaced centre to preserve precision and
+  keep tight AABBs. Seam positions come from identical global face coordinates.
+- Chunk normals are a function of surface direction only, so neighbouring
+  chunks and cube faces agree without stitching.
+- Streaming is synchronous and only recalculates when the nearest chunk changes.
+  Background generation, LOD and persistence remain later work.
+

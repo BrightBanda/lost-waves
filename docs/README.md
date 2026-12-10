@@ -22,6 +22,7 @@ next action instead of re-reading the full plan.
 | `CRAFTING.md` | Recipes, atomic crafting, keyboard crafting UI |
 | `SUIT_HEALTH.md` | Suit, health, HUD, audio, hazards, death/respawn |
 | `RADIO_POWER.md` | Radio network, stations, power, signal range |
+| `PLANET.md` | Spherical planet generation, planetary movement, tests |
 | `IMPLEMENTATION_LOG.md` | What changed, when, and how it was verified |
 
 ## Implementation root
@@ -36,7 +37,7 @@ All code lives under `src/`, which is the implementation of the logical
 | `gameplay/player/` | `src/player/` (existing convention) |
 | `gameplay/inventory/`, `crafting/`, `suit/`, `health/`, `puzzles/`, `equipment/` | `src/gameplay/...` |
 | `gameplay/interaction/` (part of the player per the doc) | `src/gameplay/interaction/` + `src/player/interaction_component.gd` |
-| `world/` | `src/world/` (resource nodes, hazards, radio, power) |
+| `world/` | `src/world/` (resource nodes, hazards, radio, power, planet) |
 | `ui/` | `src/ui/` (inventory, crafting, helmet HUD, death screen) |
 | `data/` | `src/data/` (items, resources, recipes, suit, radio, power, databases) |
 | `scenes/` | `src/levels/` (main/test worlds) |
@@ -55,6 +56,9 @@ godot --headless --path . res://tools/resource_test.tscn
 godot --headless --path . res://tools/crafting_test.tscn
 godot --headless --path . res://tools/suit_test.tscn
 godot --headless --path . res://tools/radio_test.tscn
+godot --headless --path . res://tools/planet_test.tscn
+godot --headless --path . res://tools/planet_movement_test.tscn
+godot --headless --path . res://tools/planet_chunk_test.tscn
 ```
 
 Each prints `... PASSED` and exits non-zero on failure.

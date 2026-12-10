@@ -4,7 +4,7 @@ Read this first when asked "what's next". It is a short snapshot of the
 roadmap, current state and commands; it does not replace the feature docs or
 `IMPLEMENTATION_LOG.md`.
 
-Last updated: 2026-12-09 (Phase 5 complete)
+Last updated: 2026-12-10 (planet Phase 3 complete; gameplay Phase 6 next)
 
 ## Current status
 
@@ -40,6 +40,33 @@ auto-register with network on ready. Signal coverage queries work via
 `RadioNetwork.is_position_covered()` and `get_signal_at()`. Upgrade tiers
 increase range when powered. Save/load support for station state.
 
+### World generation track (parallel)
+
+The spherical-planet plan in
+`DEAD_FREQUENCY_World_Generation_Implementation_Plan.txt` runs on its own phase
+ladder alongside the gameplay phases above. See `docs/PLANET.md`.
+
+| Planet phase | Status |
+|---|---|
+| 1 — Sphere prototype | **Done** |
+| 2 — Planetary movement | **Done** |
+| 3 — Fixed-resolution chunks | **Done** |
+| 4 — Natural terrain | **Next on this track** |
+| 5 — Biomes | Not started |
+| 6 — Landmarks/resources | Not started |
+| 7 — Decoration | Not started |
+| 8 — Persistence/optimization | Not started |
+
+Delivered: `PlanetConfig`, deterministic direction-sampled noise, welded
+cube-sphere reference mesh, fixed-resolution chunk streaming through
+`PlanetChunkManager`/`PlanetChunk` (near chunk loading, distant unloading,
+selective per-chunk collision, matching seam positions and normals), a separate
+prototype world `src/levels/planet_world.tscn`, and an optional planetary mode
+on the existing player (radial gravity, surface alignment, tangent movement,
+planetary jump). The flat `game_world.tscn` and all gameplay phases are
+unchanged; `run/main_scene` still points at the flat world.
+
+
 ## Roadmap quick reference
 
 | Phase | Deliverable | Acceptance |
@@ -67,6 +94,7 @@ increase range when powered. Save/load support for station state.
 | Hazards | `src/world/hazards/` (`HazardBase`, `ToxicSpores`) |
 | Resources | `src/world/resources/`, `src/data/resources/` |
 | Radio / Power | `src/world/radio/`, `src/world/power/`, `src/data/radio/`, `src/data/power/` |
+| Planet generation | `src/world/planet/`, `src/data/planet/`, `src/levels/planet_world.tscn` |
 | UI | `src/ui/shared/ui_theme.gd`, `src/ui/inventory/`, `src/ui/crafting/`, `src/ui/helmet_hud/`, `src/ui/death_screen/` |
 | Worlds | `src/levels/game_world.tscn`, `test_world.tscn`, `playground.tscn` |
 
@@ -92,6 +120,10 @@ increase range when powered. Save/load support for station state.
 - Hazard id: `toxic_spores` (contamination).
 - Station ids: `primary_tower`, `relay_alpha`.
 - Suit tuning: `src/data/suit/default_suit.tres`.
+- Planet config: `src/data/planet/default_planet.tres` (seed 1337, radius 500,
+  4×4 chunks per face, 8 cells per chunk edge).
+- Planet save key: `PlanetConfig.fingerprint()` plus `generation_version`.
+- Chunk key: `Vector3i(face, chunk_x, chunk_y)`; stable across unload/reload.
 - Keep ids stable once saved content exists.
 
 ## Test commands
@@ -109,6 +141,9 @@ godot --headless --path . res://tools/resource_test.tscn
 godot --headless --path . res://tools/crafting_test.tscn
 godot --headless --path . res://tools/suit_test.tscn
 godot --headless --path . res://tools/radio_test.tscn
+godot --headless --path . res://tools/planet_test.tscn
+godot --headless --path . res://tools/planet_movement_test.tscn
+godot --headless --path . res://tools/planet_chunk_test.tscn
 ```
 
 Each prints `... PASSED` and exits non-zero on failure.
@@ -125,6 +160,7 @@ Each prints `... PASSED` and exits non-zero on failure.
 | `CRAFTING.md` | Recipes, atomic crafting, crafting UI |
 | `SUIT_HEALTH.md` | Suit, health, HUD, audio, hazards |
 | `RADIO_POWER.md` | Radio network, stations, power, signal range |
+| `PLANET.md` | Spherical planet generation, planetary movement, tests |
 | `IMPLEMENTATION_LOG.md` | Chronological change record |
 
 ## Working rules
@@ -138,10 +174,15 @@ Each prints `... PASSED` and exits non-zero on failure.
 
 ## Next actions
 
-1. Phase 6: exploration/discovery grid, map rendering, radar display, scanning
-   rules. Activating a relay reveals new map terrain without automatically
-   identifying every hazard.
-2. Keep the suit consumables (oxygen, decontamination, repair) as a later
+1. Planet track: Phase 4 — layered natural terrain (continental, mountain and
+   detail noise, materials, re-validate determinism and chunk seams). See
+   `docs/PLANET.md`.
+2. Gameplay track: Phase 6 — exploration/discovery grid, map rendering, radar
+   display, scanning rules. Activating a relay reveals new map terrain without
+   automatically identifying every hazard.
+3. When the exploration grid lands, use a cube-face `PlanetCell` index so the
+   discovery grid and planet chunks share coordinates instead of a flat grid.
+4. Keep the suit consumables (oxygen, decontamination, repair) as a later
    content pass; `filter_canister` is still unused.
-3. Add checkpoints and save-backed respawns when Phase 9 needs them; the
+5. Add checkpoints and save-backed respawns when Phase 9 needs them; the
    current respawn always returns to the world spawn and keeps the inventory.

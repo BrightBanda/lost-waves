@@ -35,6 +35,14 @@ extends Resource
 ## Extra distance the headroom ray checks above the standing height.
 @export var stand_headroom_margin: float = 0.05
 
+@export_group("Planet")
+## How quickly the body re-aligns its up axis to the surface. Higher is
+## snappier; unused when the player has no planet.
+@export var planet_orientation_speed: float = 18.0
+## Downward speed applied while grounded on a planet, so the body keeps contact
+## with the curved surface instead of hopping off it.
+@export var planet_ground_stick_speed: float = 1.0
+
 
 ## Upward speed for a jump that reaches jump_height in jump_time_to_peak.
 func get_jump_velocity() -> float:

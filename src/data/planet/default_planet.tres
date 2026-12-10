@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PlanetConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/planet/planet_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+generation_version = 1
+world_seed = 1337
+planet_radius = 500.0
+resolution = 32
+chunks_per_face = 4
+chunk_resolution = 8
+terrain_amplitude = 12.0
+noise_frequency = 1.2
+noise_octaves = 3

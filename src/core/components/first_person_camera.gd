@@ -90,7 +90,9 @@ func look(relative: Vector2) -> void:
 		return
 
 	var sensitivity := deg_to_rad(mouse_sensitivity)
-	body.rotate_y(-relative.x * sensitivity)
+	# Yaw around the body's own up axis. On flat levels this is world Y; on a
+	# planet it follows the local surface.
+	body.rotate_object_local(Vector3.UP, -relative.x * sensitivity)
 
 	var pitch_delta: float = relative.y * sensitivity
 	if invert_look_y:
@@ -145,7 +147,7 @@ func _update_head_bob(delta: float) -> void:
 		position = Vector3(0.0, _eye_height, 0.0)
 		return
 
-	var horizontal_speed := Vector2(body.velocity.x, body.velocity.z).length()
+	var horizontal_speed := _tangent_speed()
 	var speed_ratio := clampf(horizontal_speed / maxf(bob_reference_speed, 0.01), 0.0, 1.5)
 	var can_bob := head_bob_enabled and body.is_on_floor() and not _crouched
 	var target_weight := speed_ratio if can_bob else 0.0
@@ -161,3 +163,11 @@ func _update_head_bob(delta: float) -> void:
 ## pass 1.0.
 func _smooth(rate: float, delta: float) -> float:
 	return 1.0 - exp(-rate * delta)
+
+
+## Speed along the body's tangent plane. On flat levels the body up is world Y,
+## so this matches the old horizontal x/z speed.
+func _tangent_speed() -> float:
+	var up := body.global_transform.basis.y.normalized()
+	var tangent := body.velocity - up * body.velocity.dot(up)
+	return tangent.length()

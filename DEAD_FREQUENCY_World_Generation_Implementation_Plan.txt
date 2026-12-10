@@ -1,0 +1,647 @@
+lost waves
+WORLD GENERATION SYSTEM
+TECHNICAL IMPLEMENTATION PLAN
+
+Document purpose
+----------------
+This document defines the proposed technical architecture, implementation sequence, constraints, and acceptance criteria for DEAD FREQUENCY's spherical procedural world-generation system.
+
+It is intended to be reviewed and adapted by DeepSeek/OpenCode against the actual project before implementation. After that review, GLM or Kimi should implement the approved design incrementally.
+
+PROJECT GOAL
+------------
+Create one relatively small, interconnected spherical planet that the player can explore continuously. Travelling in a sufficiently straight direction around the surface should eventually bring the player back to the starting region.
+
+The world should combine:
+- Procedurally generated natural terrain.
+- Deterministic generation from a world seed.
+- Chunk-based terrain management.
+- Distinct environmental biomes.
+- Handcrafted landmarks and structures.
+- Procedurally distributed resources and decoration.
+- Persistent player-driven world changes.
+
+CORE DESIGN DECISIONS
+--------------------
+Engine: Existing Godot 4 project version (verify exact version).
+Language: GDScript.
+World layout: One interconnected spherical planet.
+Terrain approach: Cube-sphere projection.
+Generation approach: Hybrid procedural and handcrafted.
+Architecture: Independent, component-based systems.
+Persistence: World seed plus saved mutable world state.
+Implementation strategy: Incremental phases with a tested checkpoint after each phase.
+
+IMPORTANT DEVELOPMENT RULE
+---------------------------
+DO NOT ask the implementation agent to implement all phases at once.
+
+The first implementation milestone consists ONLY of:
+
+PHASE 1: Generate a valid spherical terrain surface.
+PHASE 2: Make the existing player controller move around that spherical surface using planetary gravity.
+
+These are the two foundational problems. They must work reliably before chunk streaming, advanced terrain, biomes, landmarks, decoration, or persistence are attempted.
+
+The coding agent must:
+1. Implement Phase 1.
+2. Run the project and verify the generated planet.
+3. Fix geometry, topology, normals, material, and face-boundary issues.
+4. Report what was changed and how it was tested.
+5. Stop and wait for approval before beginning Phase 2.
+6. Implement Phase 2 by adapting the existing player controller, not blindly replacing it.
+7. Test movement, jumping, camera alignment, face transitions, and full circumnavigation.
+8. Stop and report results before any later phase begins.
+
+Do not proceed to Phase 3 until Phases 1 and 2 are working and explicitly approved. The later phases are a roadmap, not permission to implement them immediately.
+
+1. PROJECT INSPECTION AND ARCHITECTURE REVIEW
+--------------------------------------------
+Before coding, DeepSeek/OpenCode must inspect the actual project.
+
+Inspect:
+- Exact Godot version and project settings.
+- Existing scene tree and main scene.
+- Existing player controller and movement code.
+- Camera and input implementation.
+- Existing gravity or physics systems.
+- Existing resource and asset conventions.
+- Existing gameplay systems that may depend on terrain or world coordinates.
+- Current save/load architecture, if any.
+- Existing autoloads, managers, signals, and dependency patterns.
+- Current naming and folder conventions.
+
+Do not invent classes, nodes, APIs, files, or existing systems. Verify them in the project.
+
+Deliverables from the architecture review:
+1. Existing project architecture assessment.
+2. Compatibility assessment for this plan.
+3. Revised architecture that fits the actual project.
+4. Final project-specific directory structure.
+5. System responsibilities and interfaces.
+6. Dependency graph.
+7. Revised implementation phases.
+8. Risks and mitigation strategies.
+9. Test and acceptance criteria for each phase.
+
+Preserve working functionality. Reuse or extend existing systems where sensible. Avoid unnecessary rewrites and abstractions.
+
+2. PROPOSED SYSTEM ARCHITECTURE
+--------------------------------
+The following is a conceptual starting point. DeepSeek must adapt it to the actual project.
+
+WorldManager
+- Coordinates world initialization and lifecycle.
+- Owns or coordinates the planet configuration and world state.
+- Connects world-generation systems without containing their detailed algorithms.
+
+PlanetGenerator
+- Orchestrates initial planet generation.
+- Uses the planet configuration and terrain-generation components.
+
+TerrainNoise
+- Produces deterministic terrain height values from direction vectors.
+- Encapsulates noise settings and seed handling.
+
+PlanetMeshBuilder
+- Builds the spherical terrain mesh from face/grid data.
+- Produces vertices, indices, normals, UVs, and other required mesh data.
+
+ChunkManager
+- Later phase: tracks terrain chunks and controls loading/unloading.
+
+TerrainChunk
+- Later phase: represents an individual terrain chunk and its mesh/collision state.
+
+TerrainLOD
+- Later phase: selects terrain detail based on distance or other defined criteria.
+
+BiomeManager
+- Later phase: determines biome information at a planet-surface location.
+
+BiomeDefinition
+- Later phase: reusable Resource describing a biome.
+
+LandmarkManager
+- Later phase: places and tracks handcrafted landmark scenes.
+
+LandmarkDefinition
+- Later phase: reusable Resource describing placement constraints and asset references.
+
+DecorationManager
+- Later phase: distributes environmental objects efficiently.
+
+WorldPersistence
+- Later phase: saves and restores mutable world state.
+
+WorldState
+- Holds runtime state that must persist, such as collected resources and discovered locations.
+
+Keep systems independently testable. Use clear interfaces and avoid circular dependencies. Do not make gameplay systems depend directly on terrain-generation internals.
+
+3. PROPOSED DIRECTORY STRUCTURE
+--------------------------------
+Adapt this to existing project conventions; do not create every file immediately.
+
+world/
+    core/
+        world_manager.gd
+        planet_generator.gd
+        planet_config.gd
+        world_state.gd
+
+    terrain/
+        terrain_noise.gd
+        planet_mesh_builder.gd
+        chunk_manager.gd
+        terrain_chunk.gd
+        terrain_lod.gd
+        terrain_material.gd
+
+    biomes/
+        biome_manager.gd
+        biome_definition.gd
+        biome_database.gd
+
+    landmarks/
+        landmark_manager.gd
+        landmark_definition.gd
+        landmark_database.gd
+
+    decoration/
+        decoration_manager.gd
+        spawn_rules.gd
+
+    persistence/
+        world_persistence.gd
+        world_save_data.gd
+
+    testing/
+        terrain_test.gd
+        world_generation_test.gd
+
+This structure is a proposal, not a rigid requirement. Prefer the project's established structure if it is already coherent.
+
+4. SPHERICAL PLANET REPRESENTATION
+----------------------------------
+Use a cube-sphere approach unless project inspection reveals a compelling reason to change it.
+
+Concept:
+- Start with six cube faces: positive and negative X, Y, and Z.
+- Subdivide each face into a grid.
+- Project grid points onto a unit sphere.
+- Sample terrain height using the normalized direction.
+- Scale the direction by base radius plus terrain height.
+
+For a direction D from the planet centre:
+
+    D = normalize(cube_surface_position)
+
+    P = D * (planet_radius + terrain_height(D))
+
+Where:
+- D is the normalized radial direction.
+- P is the final vertex position.
+- planet_radius is the configured base radius.
+- terrain_height(D) is the deterministic terrain displacement.
+
+Use direction-based 3D noise sampling rather than unrelated 2D noise maps on each cube face. This helps produce continuous values across face boundaries.
+
+Requirements:
+- Correct triangle winding.
+- Correct normals.
+- Consistent edge sampling between faces.
+- No visible gaps between faces.
+- No obvious noise discontinuities at cube-face boundaries.
+- Configurable radius and resolution.
+- Valid collision for the initial prototype.
+- Deterministic results from a seed.
+
+Do not introduce chunk streaming or adaptive LOD in this phase.
+
+5. PLANET CONFIGURATION
+-----------------------
+Create a configuration Resource or equivalent project-appropriate data structure.
+
+Potential properties:
+- Planet radius.
+- World seed.
+- Terrain amplitude.
+- Noise frequency.
+- Terrain resolution.
+- Chunk resolution (for later phases).
+- Maximum terrain elevation.
+- LOD settings (for later phases).
+- Collision settings.
+
+Expose useful settings in the Godot Inspector where practical. Avoid scattering generation parameters across unrelated scripts.
+
+6. TERRAIN NOISE
+----------------
+Start with one deterministic noise layer for the initial prototype.
+
+Later, add configurable layers:
+
+Continental layer:
+- Large-scale elevation variation.
+- Broad depressions and raised regions.
+
+Mountain layer:
+- Mountain ranges and elevated formations.
+
+Detail layer:
+- Smaller surface variation.
+
+Biome layer:
+- Large-scale environmental distribution.
+
+All layers must use deterministic seed handling. Identical configuration and seed should produce identical terrain.
+
+Do not add complexity before the basic sphere has been validated.
+
+7. PLAYER MOVEMENT AND PLANETARY GRAVITY
+----------------------------------------
+This is Phase 2 and must begin only after Phase 1 is tested and approved.
+
+The player must be able to move naturally over the spherical surface.
+
+For player position P and planet centre C:
+
+    gravity_direction = normalize(C - P)
+
+Gravity must point towards the planet centre, not global negative Y.
+
+Requirements:
+- Integrate with the existing player controller.
+- Keep existing input and gameplay behaviour where possible.
+- Update the character's local up direction to match the local surface normal.
+- Make movement relative to the local surface orientation.
+- Preserve sensible camera orientation.
+- Support jumping relative to local gravity.
+- Maintain stable grounded detection and collision.
+- Support crossing cube-face boundaries without movement discontinuities.
+- Allow complete circumnavigation of the planet.
+
+Inspect the existing use of CharacterBody3D, up_direction, velocity, move_and_slide(), jumping, and camera alignment. Verify all APIs against the actual Godot version.
+
+Do not replace the whole controller unless the existing design genuinely cannot support the feature. Explain and justify any necessary rewrite.
+
+Phase 2 acceptance tests:
+- Player stands on the surface without sliding or falling through.
+- Gravity consistently points towards the planet centre.
+- Player orientation follows the surface.
+- Walking works in multiple directions.
+- Jumping and landing work.
+- Camera controls remain usable.
+- Crossing cube-face boundaries causes no visible or physical discontinuity.
+- Player can travel around the planet and return to the starting region.
+
+8. CHUNK MANAGEMENT (LATER PHASE)
+---------------------------------
+Do not implement until Phases 1 and 2 are approved.
+
+Divide the spherical surface into manageable chunks associated with cube faces.
+
+Each chunk should eventually:
+- Have a stable face and grid coordinate.
+- Generate geometry from global planet coordinates.
+- Have matching boundaries with adjacent chunks.
+- Manage mesh and material state.
+- Generate collision only when needed.
+- Support loading and unloading.
+- Avoid duplicate generation.
+- Avoid rebuilding unchanged data.
+
+Initial strategy:
+- Start with fixed-resolution chunks.
+- Load nearby chunks.
+- Unload distant chunks.
+- Track chunk state centrally.
+- Keep chunk coordinates stable.
+
+Later optimization:
+- Introduce quadtree subdivision or adaptive LOD only after fixed-resolution chunk streaming works.
+- Ensure LOD transitions do not create cracks.
+- Ensure neighbouring chunks agree on shared edge vertices.
+
+Collision:
+- Generate collision for nearby chunks only.
+- Avoid rebuilding collision every frame.
+- Remove distant collision safely.
+- Ensure collision boundaries match terrain boundaries.
+- Profile physics and collision costs.
+
+9. BIOME GENERATION (LATER PHASE)
+---------------------------------
+Biomes should be determined from stable environmental parameters such as:
+- Elevation.
+- Temperature.
+- Moisture.
+- Additional deterministic noise.
+
+Represent each biome with a reusable Resource.
+
+A biome definition may include:
+- Identifier.
+- Terrain material.
+- Environmental parameters.
+- Decoration rules.
+- Resource spawn rules.
+- Optional atmospheric effects.
+
+The BiomeManager should return biome information for a planet-surface direction or position.
+
+Avoid scattering hard-coded biome conditions throughout terrain-generation code.
+
+10. HANDCRAFTED LANDMARKS (LATER PHASE)
+---------------------------------------
+The planet should combine procedural terrain with intentionally designed locations.
+
+Potential landmarks:
+- Abandoned research stations.
+- Crashed spacecraft.
+- Communication towers.
+- Underground facilities.
+- Alien structures.
+
+Create reusable landmark scenes using Blender-made assets imported into Godot.
+
+Placement rules may include:
+- Stable identifier.
+- Biome compatibility.
+- Slope constraints.
+- Elevation constraints.
+- Minimum separation.
+- Valid surface orientation.
+- Optional designer-defined placement regions.
+
+Use stable planet directions or global planet coordinates, not transient chunk-local coordinates. Landmarks must remain at the same locations after chunks unload and regenerate.
+
+11. ENVIRONMENTAL DECORATION (LATER PHASE)
+------------------------------------------
+Examples:
+- Rocks.
+- Crystals.
+- Alien vegetation.
+- Ground debris.
+- Small environmental structures.
+
+Use MultiMeshInstance3D or another appropriate instancing approach for repeated objects where it is beneficial.
+
+Decoration must:
+- Follow the terrain surface.
+- Use deterministic placement.
+- Respect biome-specific spawn rules.
+- Avoid invalid slopes or unsuitable locations.
+- Support distance-based density or visibility where useful.
+- Avoid creating thousands of unnecessary individual nodes.
+
+12. WORLD PERSISTENCE (LATER PHASE)
+-----------------------------------
+Separate deterministic generated data from mutable player-driven world state.
+
+Generated data:
+- World seed.
+- Generation configuration/version.
+- Terrain and biome results.
+- Landmark placement.
+- Resource spawn positions.
+
+Mutable state:
+- Collected or depleted resources.
+- Opened containers.
+- Discovered landmarks.
+- Destroyed structures.
+- Player modifications to the environment.
+
+Regenerate the world from its seed, then reapply saved modifications.
+
+Use stable IDs for generated objects. Version the save format and define how older saves will be handled if generation algorithms change.
+
+Do not save large amounts of deterministic terrain data unnecessarily unless the project has a specific requirement to do so.
+
+13. PERFORMANCE AND THREADING
+-----------------------------
+Design for the actual target hardware and profile rather than guessing.
+
+Important constraints:
+- Avoid generating all planet geometry in one expensive frame.
+- Investigate background generation of raw mesh data where appropriate.
+- Keep scene-tree and rendering-resource operations on threads only where Godot explicitly supports them.
+- Avoid assuming every Godot API is thread-safe.
+- Avoid generating collision for distant terrain.
+- Avoid unnecessary nodes for repeated decoration.
+- Cache or reuse deterministic generation data when useful.
+- Avoid rebuilding unchanged chunks.
+- Make active chunk counts and resolutions configurable.
+- Profile generation time, frame time, memory, and physics cost.
+
+Do not optimize blindly. First establish a correct implementation, then measure it.
+
+14. IMPLEMENTATION PHASES
+-------------------------
+Implement one phase at a time. Each phase must be tested and reviewed before the next begins.
+
+PHASE 1 — SPHERICAL PLANET PROTOTYPE
+Tasks:
+- Create a configurable planet radius.
+- Generate six cube-sphere faces.
+- Project vertices onto a sphere.
+- Generate basic noise-based terrain.
+- Build a valid mesh with correct indices and normals.
+- Verify face boundaries.
+- Add basic collision for the prototype.
+
+Milestone:
+A visible spherical planet with continuous terrain and no obvious face gaps.
+
+Acceptance:
+- Planet generates in the actual project.
+- Mesh is valid.
+- Face boundaries connect.
+- Terrain noise is continuous across faces.
+- Collision behaves as expected.
+- Same seed and configuration reproduce the same terrain.
+
+STOP after Phase 1. Report files changed, tests run, issues found, and evidence of success. Wait for approval before Phase 2.
+
+PHASE 2 — PLANETARY MOVEMENT AND GRAVITY
+Tasks:
+- Inspect and adapt the existing player controller.
+- Apply centre-directed gravity.
+- Align player orientation with the local surface.
+- Preserve movement input and camera behaviour.
+- Support jumping and grounded detection.
+- Test transitions across cube faces.
+- Test complete circumnavigation.
+
+Milestone:
+The existing player can reliably walk around the spherical planet and return to the starting area.
+
+Acceptance:
+- Gravity points towards the planet centre.
+- Player remains aligned with the surface.
+- Movement and camera controls work.
+- Jumping and landing work.
+- Face transitions are seamless.
+- Complete circumnavigation works.
+
+STOP after Phase 2. Report changes and test results. Wait for approval before Phase 3.
+
+PHASE 3 — FIXED-RESOLUTION CHUNK MANAGEMENT
+Tasks:
+- Define chunk coordinates and ownership.
+- Split terrain faces into chunks.
+- Generate chunks from global planet coordinates.
+- Load nearby chunks and unload distant chunks.
+- Ensure shared boundaries match.
+- Add selective collision generation.
+- Test repeated loading and unloading.
+
+Milestone:
+A traversable planet managed through streamed terrain chunks.
+
+PHASE 4 — NATURAL TERRAIN IMPROVEMENT
+Tasks:
+- Add layered noise.
+- Generate mountains, valleys and depressions.
+- Introduce configurable terrain parameters.
+- Add terrain materials.
+- Validate deterministic generation and face continuity.
+
+Milestone:
+A natural-looking planet with configurable terrain.
+
+PHASE 5 — BIOMES
+Tasks:
+- Create biome Resources.
+- Generate environmental parameter fields.
+- Distribute biomes deterministically.
+- Apply biome-specific terrain materials.
+- Define biome-specific spawn rules.
+
+Milestone:
+Distinct and consistent environmental regions.
+
+PHASE 6 — LANDMARKS AND RESOURCES
+Tasks:
+- Define landmark Resources and reusable scenes.
+- Implement deterministic placement.
+- Add biome, slope, elevation, and spacing constraints.
+- Place handcrafted Blender assets.
+- Generate resource deposits.
+- Connect through stable interfaces to gameplay systems.
+
+Milestone:
+Meaningful locations and resources distributed across the planet.
+
+PHASE 7 — ENVIRONMENTAL DECORATION
+Tasks:
+- Add rocks, crystals, vegetation and debris.
+- Implement efficient instancing.
+- Apply biome-specific spawn rules.
+- Add appropriate distance-based density and visibility.
+
+Milestone:
+A visually populated planet.
+
+PHASE 8 — PERSISTENCE AND OPTIMIZATION
+Tasks:
+- Save world seed and generation version.
+- Save mutable world state.
+- Restore modifications after regeneration.
+- Profile terrain generation and streaming.
+- Optimize chunk loading and collision.
+- Introduce LOD if measurements justify it.
+- Test repeated world loading and save compatibility.
+
+Milestone:
+A stable, persistent, optimized world-generation system.
+
+15. TESTING AND ACCEPTANCE CHECKLIST
+------------------------------------
+The following tests must be performed in the actual Godot project.
+
+Geometry:
+[ ] Spherical terrain generates.
+[ ] All six faces are present.
+[ ] Face boundaries have no visible gaps.
+[ ] Normals and triangle winding are correct.
+[ ] Noise is continuous across face boundaries.
+
+Movement:
+[ ] Player remains on the surface.
+[ ] Gravity points towards the centre.
+[ ] Player orientation follows the surface.
+[ ] Walking works in all directions.
+[ ] Jumping and landing work.
+[ ] Camera remains controllable.
+[ ] Face transitions work.
+[ ] Full circumnavigation works.
+
+Chunking:
+[ ] Nearby chunks load.
+[ ] Distant chunks unload.
+[ ] No duplicate chunks are generated.
+[ ] Chunk edges match.
+[ ] Collision is available where needed.
+[ ] Repeated loading does not corrupt terrain.
+
+Generation:
+[ ] Same seed reproduces the same terrain.
+[ ] Different seeds produce different terrain.
+[ ] Biomes remain consistent.
+[ ] Landmarks remain in stable positions.
+[ ] Decoration placement is deterministic.
+
+Persistence:
+[ ] World changes survive saving and loading.
+[ ] Depleted resources remain depleted.
+[ ] Discovered landmarks remain discovered.
+[ ] Save format is versioned.
+
+Performance:
+[ ] Generation does not cause unacceptable stalls.
+[ ] Memory use is measured.
+[ ] Collision costs are measured.
+[ ] Chunk streaming is profiled on target hardware.
+
+16. CODING AGENT RULES
+----------------------
+The implementation agent (GLM or Kimi) must follow these rules:
+
+- Read the approved project-specific specification before coding.
+- Inspect relevant existing scripts before modifying them.
+- Implement only the currently approved phase.
+- Do not implement all phases in one operation.
+- Do not invent project classes or APIs.
+- Follow existing naming and architectural conventions.
+- Preserve existing functionality.
+- Keep systems focused and independently testable.
+- Do not silently change architectural decisions.
+- If a design problem is discovered, explain it and request approval before making a significant architectural change.
+- Run the project and relevant tests after implementation.
+- Fix errors introduced by the changes.
+- Do not claim success without verification.
+- Report files created, modified, and removed.
+- Report tests performed and their results.
+- Document known limitations and outstanding issues.
+- Stop at the end of the approved phase and wait for the next instruction.
+
+17. FINAL DEVELOPMENT STRATEGY
+------------------------------
+The priority is correctness before complexity.
+
+First prove that the planet mesh is valid.
+Then prove that the player can move around it.
+Then introduce chunk streaming.
+Then improve terrain.
+Then add biomes, landmarks, resources, decoration, persistence, and optimization.
+
+Do not build advanced systems on top of an unverified foundation.
+
+The first coding assignment is Phase 1 only.
+After Phase 1 is verified and approved, proceed to Phase 2.
+After Phase 2 is verified and approved, proceed to Phase 3.
+
+END OF IMPLEMENTATION PLAN

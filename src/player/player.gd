@@ -3,7 +3,13 @@ extends CharacterBody3D
 
 ## First-person walker. The state machine decides movement; this node owns the
 ## shared state (jump timers, crouching, sprinting) and wires the camera.
+##
+## Gravity is global -Y by default. When a `PlanetBody` is assigned (directly or
+## found in the `planets` group), gravity points at the planet centre, the body
+## is aligned to the local surface and movement is solved in the tangent plane.
 @export var data: MovementData
+## Optional planet. Leave empty for the original flat-level behaviour.
+@export var planet: PlanetBody
 
 @onready var state_machine: StateMachine = $StateMachine
 @onready var camera: FirstPersonCamera = $Head
@@ -24,6 +30,10 @@ var is_sprinting: bool = false
 var coyote_left: float = 0.0
 ## Seconds left in which a jump press is remembered before landing.
 var jump_buffer_left: float = 0.0
+
+## Unit vector from the planet centre to the body. Always `Vector3.UP` when no
+## planet is assigned.
+var up: Vector3 = Vector3.UP
 
 var _capsule: CapsuleShape3D
 var _spawn_transform: Transform3D
@@ -54,6 +64,9 @@ func _physics_process(delta: float) -> void:
 	if data == null:
 		return
 
+	if planet == null:
+		_resolve_planet()
+	_update_orientation(delta)
 	_update_jump_timers(delta)
 	_update_crouch()
 	_update_sprint()
@@ -74,6 +87,29 @@ func get_target_speed() -> float:
 	return data.get_speed(is_crouched, is_sprinting)
 
 
+## Velocity along the local up axis. Positive means moving away from the
+## surface, negative means falling toward it.
+func get_vertical_speed() -> float:
+	return velocity.dot(up)
+
+
+## Replaces the vertical component, keeping tangent velocity intact.
+func set_vertical_speed(speed: float) -> void:
+	velocity += up * (speed - get_vertical_speed())
+
+
+## Starts a jump away from the surface.
+func launch(vertical_speed: float) -> void:
+	set_vertical_speed(vertical_speed)
+
+
+## Scales the rising part of a jump when the jump button is released early.
+func cut_jump(multiplier: float) -> void:
+	var vertical := get_vertical_speed()
+	if vertical > 0.0:
+		set_vertical_speed(vertical * multiplier)
+
+
 ## Consumes a buffered jump if one is allowed right now. Returns true when the
 ## caller should enter the jump state.
 func consume_jump() -> bool:
@@ -87,43 +123,145 @@ func consume_jump() -> bool:
 	return true
 
 
-## Accelerates the horizontal velocity towards direction * target_speed.
+## Accelerates the tangent velocity towards direction * target_speed. The
+## vertical component is left untouched.
 func accelerate_horizontal(
 	delta: float,
 	direction: Vector3,
 	target_speed: float,
 	acceleration: float
 ) -> void:
-	velocity.x = move_toward(velocity.x, direction.x * target_speed, acceleration * delta)
-	velocity.z = move_toward(velocity.z, direction.z * target_speed, acceleration * delta)
+	var wish := direction - up * direction.dot(up)
+	if wish.length_squared() < 0.000001:
+		return
+	wish = wish.normalized()
+
+	var tangent := velocity - up * velocity.dot(up)
+	var target := wish * target_speed
+	var change := target - tangent
+	var limit := acceleration * delta
+	if change.length() > limit:
+		change = change.normalized() * limit
+	velocity += change
 
 
 func decelerate_horizontal(delta: float, deceleration: float) -> void:
-	velocity.x = move_toward(velocity.x, 0.0, deceleration * delta)
-	velocity.z = move_toward(velocity.z, 0.0, deceleration * delta)
+	var tangent := velocity - up * velocity.dot(up)
+	var speed := tangent.length()
+	if speed <= 0.000001:
+		return
+	var new_speed := maxf(speed - deceleration * delta, 0.0)
+	velocity += tangent * (new_speed / speed - 1.0)
 
 
-## Keeps the body glued to the floor, and applies normal gravity in the air.
+## Keeps the body glued to the floor, and applies gravity in the air. On a
+## planet the grounded vertical component is pressed slightly into the surface
+## so the body follows the curve downhill.
 func apply_ground_gravity(delta: float) -> void:
 	if is_on_floor():
-		velocity.y = 0.0
+		var stick: float = data.planet_ground_stick_speed if planet != null else 0.0
+		set_vertical_speed(-stick)
 	else:
 		apply_air_gravity(delta, data.gravity)
 
 
 ## Gravity for the jump and fall states. `gravity` is supplied by the state so
-## the rise and descent can have different curves.
+## the rise and descent can have different curves. It always pulls along -up.
 func apply_air_gravity(delta: float, gravity: float) -> void:
-	velocity.y = maxf(velocity.y - gravity * delta, -data.max_fall_speed)
+	var vertical := get_vertical_speed()
+	var new_vertical := maxf(vertical - gravity * delta, -data.max_fall_speed)
+	set_vertical_speed(new_vertical)
 
 
 ## Air steering towards the input direction, or a gentle slow-down with no
-## input. The jump speed is left alone.
+## input. The vertical speed is left alone.
 func apply_air_control(delta: float, direction: Vector3) -> void:
 	if direction != Vector3.ZERO:
 		accelerate_horizontal(delta, direction, data.air_control_speed, data.air_acceleration)
 	else:
 		decelerate_horizontal(delta, data.air_deceleration)
+
+
+## Copies the current transform into the respawn point.
+func set_spawn_transform(value: Transform3D) -> void:
+	_spawn_transform = value
+
+
+## Immediately aligns the body to the current planet surface. Used on spawn;
+## normal movement blends in `_update_orientation`.
+func snap_to_surface() -> void:
+	if planet == null:
+		_resolve_planet()
+	if planet == null:
+		up = Vector3.UP
+		up_direction = Vector3.UP
+		return
+
+	_find_up()
+	up_direction = up
+	global_transform.basis = _basis_for_up(up).orthonormalized()
+
+
+func _resolve_planet() -> void:
+	var node := get_tree().get_first_node_in_group("planets")
+	if node is PlanetBody:
+		planet = node
+
+
+func _find_up() -> void:
+	var radial := global_position - planet.global_position
+	if radial.length_squared() < 0.000001:
+		up = Vector3.UP
+	else:
+		up = radial.normalized()
+
+
+## Gravity points at the planet centre, so the surface up is radial. Grounded
+## bodies align to the floor normal; airborne bodies align to the radial up.
+func _update_orientation(delta: float) -> void:
+	if planet == null:
+		up = Vector3.UP
+		up_direction = Vector3.UP
+		return
+
+	_find_up()
+	up_direction = up
+
+	var target_up := up
+	if is_on_floor():
+		var floor_normal := get_floor_normal()
+		if floor_normal.length_squared() > 0.5:
+			floor_normal = floor_normal.normalized()
+			if floor_normal.dot(up) > 0.0:
+				target_up = floor_normal
+
+	_align_basis(_basis_for_up(target_up), delta)
+
+
+## Builds a surface-aligned basis that keeps the current heading. The current
+## forward is projected onto the plane tangent to `target_up`.
+func _basis_for_up(target_up: Vector3) -> Basis:
+	var forward := -global_transform.basis.z
+	forward = forward - target_up * forward.dot(target_up)
+	if forward.length_squared() < 0.000001:
+		forward = target_up.cross(Vector3.RIGHT)
+		if forward.length_squared() < 0.000001:
+			forward = target_up.cross(Vector3.FORWARD)
+	forward = forward.normalized()
+
+	var right := forward.cross(target_up).normalized()
+	return Basis(right, target_up, -forward)
+
+
+func _align_basis(target: Basis, delta: float) -> void:
+	if data == null:
+		global_transform.basis = target.orthonormalized()
+		return
+
+	var weight := 1.0 - exp(-data.planet_orientation_speed * delta)
+	var current := global_transform.basis.get_rotation_quaternion()
+	var wanted := target.get_rotation_quaternion()
+	global_transform.basis = Basis(current.slerp(wanted, weight)).orthonormalized()
 
 
 func _update_jump_timers(delta: float) -> void:
@@ -199,3 +337,5 @@ func respawn() -> void:
 		camera.set_crouched(false)
 		camera.set_sprinting(false)
 		camera.reset_view()
+	if planet != null:
+		snap_to_surface()
